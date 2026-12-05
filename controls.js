@@ -10,6 +10,7 @@
     if (replacingSave || !window.gg?.App?.Account?.isInit) return;
     window.gg?.Value?.saveValueType?.();
     for (const model of [window.rd?.GameDataModel, window.gg?.App?.Account, window.gg?.Storage?.SubGameData]) if (model?.isInit) model.Save();
+    window.__offline.flushSaves?.();
   }
   function open() {
     window.__offline.cc?.game.pause();
@@ -78,10 +79,18 @@
   document.addEventListener('visibilitychange', () => {if (document.hidden) saveNow();});
   let registration;
   async function worker() {
-    registration ||= (await navigator.serviceWorker.getRegistration('./')) || await navigator.serviceWorker.register('./sw.js');
+    // Register again on visits to actually check for new builds, not just obtain
+    // the old registration. Never auto-reload an ongoing battle.
+    registration ||= await navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'});
     await navigator.serviceWorker.ready;
     return registration.active;
   }
+  const hadController = !!navigator.serviceWorker?.controller;
+  navigator.serviceWorker?.addEventListener('controllerchange', () => {
+    if (!hadController) return;
+    const button = document.getElementById('update-game');
+    button.hidden = false;button.onclick = () => {saveNow();location.reload();};
+  });
   cacheButton.onclick = async () => {
     if (!('serviceWorker' in navigator) || !isSecureContext) return notify('断网缓存需要 HTTPS 或 localhost。普通 HTTP 仍可通过静态服务器游玩。');
     cacheButton.disabled = true;

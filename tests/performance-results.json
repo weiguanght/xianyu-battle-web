@@ -1,0 +1,156 @@
+{
+  "environment": {
+    "browser": "Chromium 141 headless",
+    "viewport": [
+      390,
+      844
+    ],
+    "devicePixelRatio": 3,
+    "cpuThrottlingRate": 4,
+    "warmupMs": 12000,
+    "measureMs": 20000,
+    "randomSeed": 123456789
+  },
+  "caveats": [
+    "不是实体手机测试；宿主 CPU/GPU 与网络负载会影响结果，初始基准和后续线上基准本身有波动。",
+    "异步资源加载顺序影响随机数消耗和 AI 兵种/兵量；这些结果不是逐帧等同的确定性战斗对比。",
+    "不能据此承诺所有设备稳定 60 FPS。全部测试仅数值和文本，不检查画面、声音或画布像素。"
+  ],
+  "runs": {
+    "initial_local_baseline": {
+      "loadMs": 8417,
+      "initialRequests": 250,
+      "canvasPixels": [
+        1170,
+        2532
+      ],
+      "meanFrameMs": 31.177,
+      "p95FrameMs": 66.7,
+      "p99FrameMs": 116.7,
+      "framesOver50ms": 62,
+      "longTasks": 29,
+      "newHtmlAudioElementsDuring20s": 132,
+      "localStorageWritesDuring20s": 24,
+      "spawnedNodes": [
+        28,
+        19
+      ]
+    },
+    "first_safe_optimization_run": {
+      "loadMs": 5374,
+      "initialRequests": 135,
+      "canvasPixels": [
+        1170,
+        2532
+      ],
+      "meanFrameMs": 16.82,
+      "p95FrameMs": 16.8,
+      "p99FrameMs": 16.8,
+      "framesOver50ms": 0,
+      "longTasks": 0,
+      "newHtmlAudioElementsDuring20s": 0,
+      "localStorageWritesDuring20s": 4,
+      "spawnedNodes": [
+        33,
+        12
+      ]
+    },
+    "final_local_release": {
+      "loadMs": 5747,
+      "initialRequests": 135,
+      "canvasPixels": [
+        1170,
+        2532
+      ],
+      "meanFrameMs": 18.849,
+      "p95FrameMs": 33.4,
+      "p99FrameMs": 50,
+      "framesOver50ms": 7,
+      "longTasks": 5,
+      "newHtmlAudioElementsDuring20s": 0,
+      "localStorageWritesDuring20s": 4,
+      "spawnedNodes": [
+        31,
+        13
+      ]
+    },
+    "old_pages_baseline": {
+      "loadMs": 35168,
+      "initialRequests": 250,
+      "canvasPixels": [
+        1170,
+        2532
+      ],
+      "meanFrameMs": 19.498,
+      "p95FrameMs": 33.4,
+      "p99FrameMs": 66.6,
+      "framesOver50ms": 12,
+      "longTasks": 4,
+      "newHtmlAudioElementsDuring20s": 159,
+      "localStorageWritesDuring20s": 24,
+      "spawnedNodes": [
+        34,
+        19
+      ]
+    }
+  },
+  "dragRuns": {
+    "old_pages": {
+      "frames": 384,
+      "meanFrameMs": 17.2734375,
+      "p95": 16.80000000000291,
+      "p99": 33.400000000001455,
+      "slow33": 1,
+      "slow50": 1,
+      "placed": 11,
+      "canvas": [
+        1170,
+        2532
+      ]
+    },
+    "first_local_release_run": {
+      "frames": 313,
+      "meanFrameMs": 30.456549520766778,
+      "p95": 116.60000000000218,
+      "p99": 150,
+      "slow33": 53,
+      "slow50": 43,
+      "placed": 11,
+      "canvas": [
+        1170,
+        2532
+      ],
+      "audio": {
+        "decodes": 4,
+        "hits": 11,
+        "plays": 7,
+        "bytes": 6532432,
+        "voices": 3
+      }
+    },
+    "repeat_local_release_run": {
+      "frames": 378,
+      "meanFrameMs": 16.79814814814815,
+      "p95": 16.799999999999272,
+      "p99": 16.80000000000109,
+      "slow33": 1,
+      "slow50": 0,
+      "placed": 11,
+      "canvas": [
+        1170,
+        2532
+      ],
+      "audio": {
+        "decodes": 3,
+        "hits": 5,
+        "plays": 3,
+        "bytes": 6202216,
+        "voices": 2
+      },
+      "soldiers": [
+        0,
+        0
+      ]
+    }
+  }
+}

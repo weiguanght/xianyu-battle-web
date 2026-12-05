@@ -18,14 +18,30 @@
   try {
     if (location.protocol === 'file:') throw new Error('请通过静态服务器打开：在项目目录运行 python3 tools/serve_web.py，然后访问 http://localhost:8765/');
     window.__wxRequire = loadScript;
+    const root = new URL('./', location.href);
+    window.__assetKey = url => {
+      const path = new URL(url, root);
+      return path.origin === root.origin && path.pathname.startsWith(root.pathname)
+        ? decodeURI(path.pathname.slice(root.pathname.length)) : '';
+    };
     System.warmup({
       importMap: {imports: {cc: "./../cocos-js/cc.js", "plugin:cocos/": "./../cocos-js/"}},
       importMapUrl: "src/import-map.js",
       defaultHandler: loadScript,
       handlers: {"project:": loadScript, "plugin:cocos/": path => loadScript("cocos-js/" + path)}
     });
+    // This minigame SystemJS warmup replaces named-register instantiation and
+    // reverse-maps cc to its alias. Check canonical names before its handler.
+    const instantiate = System.instantiate;
+    System.instantiate = function(url, parent) {
+      const registered = this.registerRegistry[url];
+      if (registered) {this.registerRegistry[url] = null; return registered;}
+      return instantiate.call(this, url, parent);
+    };
+    await Promise.all([loadScript('asset-pack.js'), loadScript('engine-pack.js')]);
     const cc = await System.import("cc");
     window.__offline.cc = cc;
+    window.__offline.installUI(cc);
     status.textContent = "正在加载原游戏资源…";
     await cc.game.init({
       debugMode: cc.DebugMode.WARN,

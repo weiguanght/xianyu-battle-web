@@ -7,6 +7,19 @@
   const no = () => false;
   const resolved = () => Promise.resolve();
   const state = window.__offline = {started: false, patches: [], rewards: 0, cc: null};
+  const pendingSaves = new Map(), previousSaves = new Map();
+  let saveTimer;
+  state.flushSaves = () => {
+    clearTimeout(saveTimer); saveTimer = null;
+    if (state.suspendSave) {pendingSaves.clear(); return;}
+    for (const [key, data] of pendingSaves) {
+      try {
+        const text = JSON.stringify(data);
+        if (previousSaves.get(key) !== text) {localStorage.setItem(key, text); previousSaves.set(key, text);}
+      } catch (error) {console.warn('本机存档写入失败', error); state.storageError = String(error);}
+    }
+    pendingSaves.clear();
+  };
   window.platParam = {
     tag: true, appid: "offline", openid: "local-player", platformType: -1,
     name: "none", atomSdkOpen: false, serverOpen: false, mustOpenid: false,
@@ -23,11 +36,13 @@
     else if (callback) (callback.success || callback.onSuccess || noop)(true);
   }
   function patch(module, value, exportName) {
+    if (!module.endsWith('.ts')) return value;
     if (!value || (typeof value !== "object" && typeof value !== "function")) return value;
     const p = typeof value === "function" ? value.prototype : value;
     const name = module.split("/").pop();
     if (name === 'ValueType.ts' && exportName === 'ValueType') state.ValueType = value;
     if (name === 'GameEnum.ts' && exportName === 'RankType') state.RankType = value;
+    if (name === 'SoldierEnum.ts' && exportName === 'SoldierType') state.SoldierType = value;
     if (!p) return value;
     if (name === "atomSdk.ts") {
       Object.assign(p, {init: resolved, report: noop, customReport: noop,
@@ -74,6 +89,50 @@
       }
     }
     if (name === "AppBase.ts") p.addAdLayer = noop;
+    if (name === 'UIManager.ts' && p._handleDialog) {
+      const show = p._handleDialog;
+      p._handleDialog = function(node, ...args) {
+        const result = show.call(this, node, ...args);
+        state.cleanUI(node);
+        return result;
+      };
+    }
+    // Keep original AI profile generation and transition, but not the fake
+    // three-second online matchmaking delay in this entirely local game.
+    if (name === 'GameMatchMgr.ts') p._waitMinShowTime = resolved;
+    if (name === 'SoldierBase.ts' && p.resetData) {
+      const reset = p.resetData;
+      p.resetData = function(...args) {
+        const sk = this._ani, modes = state.cc.sp.AnimationCacheMode;
+        // Regular units have no weapon texture overrides or bone sockets. Give
+        // each one its OWN animation cache: shared caches would mix side skins.
+        // Heroes, socket attachments and debug skeletons keep the original mode.
+        const eligible = this.data?.type === state.SoldierType.soldier && sk?.skeletonData
+          && !sk.sockets?.length && !sk.debugBones && !sk.debugSlots && !sk.debugMesh;
+        if (eligible && sk._cacheMode === modes.REALTIME) {
+          sk.__webOriginalCacheMode = sk._cacheMode;
+          sk.setAnimationCacheMode(modes.PRIVATE_CACHE);
+          const setSkin = sk.__webSetSkin ||= sk.setSkin;
+          sk.setSkin = function(skin) {
+            if (this._cacheMode === modes.PRIVATE_CACHE && this.__webSkinData === this.skeletonData && this._skinName === skin) return;
+            this.__webSkinData = this.skeletonData;
+            const result = setSkin.call(this, skin);
+            // Cocos changes only the current cached clip's skin. A pooled unit
+            // promoted to another skin must also update its previously cached
+            // walk/attack clips before those invalidated frames are rebuilt.
+            if (this._cacheMode === modes.PRIVATE_CACHE) {
+              for (const cache of Object.values(this._skeletonInfo?.animationsCache || {})) {
+                if (cache !== this._animCache) cache.setSkin(skin);
+              }
+            }
+            return result;
+          };
+        } else if (!eligible && sk?.__webOriginalCacheMode != null) {
+          sk.setAnimationCacheMode(sk.__webOriginalCacheMode);
+        }
+        return reset.apply(this, args);
+      };
+    }
     if (name === "OptionsManager.ts") {
       p.init = function() { this.platNameConfig = {NoAdsOpen: "1", useFreeADTimes: 999999, emailOpen: '0', subGameOpenShootDefence: '1'}; return Promise.resolve(); };
     }
@@ -90,8 +149,10 @@
       };
       p.Save = function(clear = false) {
         if (state.suspendSave) return;
-        try { localStorage.setItem("offline:model:" + this.GameModelName, JSON.stringify(clear ? {} : this._dLocalData)); }
-        catch (error) { console.warn("本机存档写入失败", error); state.storageError = String(error); }
+        pendingSaves.set('offline:model:' + this.GameModelName, clear ? {} : this._dLocalData);
+        // A short bounded batch: never continuously postpone writes. Lifecycle
+        // events and save export explicitly flush synchronously before leaving.
+        if (!saveTimer) saveTimer = setTimeout(state.flushSaves, 150);
       };
       p.clearAll = function() { this._dLocalData = {}; this.Save(); };
       p.pushData = noop;
@@ -162,21 +223,35 @@
     'gameClubBtn','rechargeBtn','rechargeShopBtn','freeAdBtn','groupBtn',
     'shareVideoBtn','shareBtn','btnShare','btnFollow','btnContact','nativeAdRoot',
     'bannerAdRoot','btn_freeAd','btn_recharge','areaSelectBtn']);
-  setInterval(() => {
-    const cc = state.cc, scene = cc?.director.getScene();
-    if (!scene) return;
-    const walk = node => {
-      if (!node.active) return;
-      if (hidden.has(node.name) || /^(videoIcon|adIcon|iconVideo|iconAD|rvIcon|adLogo|videoLogo|videoTip|adTip)$/i.test(node.name)) {
-        node.active = false;return;
-      }
-      const label = node.getComponent(cc.Label);
-      if (label && typeof label.string === 'string') {
-        const text = label.string.replace(/观看(?:视频|广告)|看视频|看广告/g,'免费领取').replace(/排行榜/g,'本机战绩');
-        if (text !== label.string) label.string = text;
-      }
-      for (const child of node.children) walk(child);
+  const isHidden = name => hidden.has(name) || /^(videoIcon|adIcon|iconVideo|iconAD|rvIcon|adLogo|videoLogo|videoTip|adTip)$/i.test(name);
+  const localText = value => {
+    const text = value == null ? '' : String(value);
+    if (!text.includes('视频') && !text.includes('广告') && !text.includes('排行榜')) return text;
+    return text.replace(/观看(?:视频|广告)|看视频|看广告/g,'免费领取').replace(/排行榜/g,'本机战绩');
+  };
+  state.uiCleanups = 0;
+  state.cleanUI = node => {
+    if (!node) return;
+    state.uiCleanups++;
+    const walk = n => {
+      if (isHidden(n.name)) {n.active = false; return;}
+      for (const child of n.children) walk(child);
     };
-    for (const node of scene.children) if (node.name !== 'mainGame') walk(node);
-  },500);
+    walk(node);
+  };
+  state.installUI = cc => {
+    // Text changes are handled at assignment and prefab activation, not by
+    // rescanning labels. Numeric combat labels take the fast no-replacement path.
+    const label = cc.Label.prototype;
+    const string = Object.getOwnPropertyDescriptor(label, 'string');
+    Object.defineProperty(label, 'string', {...string, set(value) {string.set.call(this, localText(value));}});
+    const onEnable = label.onEnable;
+    label.onEnable = function(...args) {this.string = this.string; return onEnable.apply(this, args);};
+    // Do not let a reused UI reactivate an online/advertisement entry point.
+    const active = Object.getOwnPropertyDescriptor(cc.Node.prototype, 'active');
+    Object.defineProperty(cc.Node.prototype, 'active', {...active, set(value) {active.set.call(this, value && isHidden(this.name) ? false : value);}});
+    cc.director.on(cc.Director.EVENT_AFTER_SCENE_LAUNCH, scene => {
+      for (const node of scene.children) if (node.name !== 'mainGame') state.cleanUI(node);
+    });
+  };
 })();

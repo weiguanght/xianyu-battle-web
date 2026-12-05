@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const context = {
-  URL, Response, Request, Headers,
+  URL, Response, Request, Headers, setTimeout,
   self: {location: {href:'https://example.invalid/game/sw.js'}, addEventListener() {}},
   fetch: async () => {throw new Error('Unexpected network call');}
 };
@@ -28,5 +28,9 @@ const partial = () => new Response('01234',{status:206,headers:{'Content-Range':
   assert(new URL(requests[1].url).searchParams.has('__offline_full'));
   context.fetch=async()=>partial();
   await assert.rejects(context.downloadComplete('https://example.invalid/game/audio.mp3'),/完整资源加载失败 \(206\)/);
+  let attempts=0;
+  context.fetch=async()=>{if(++attempts<3)throw new TypeError('Transient connection error');return new Response('complete');};
+  assert.equal(await (await context.downloadComplete('https://example.invalid/game/static.txt')).text(),'complete');
+  assert.equal(attempts,3);
   console.log('PASS complete downloads, safe full-range normalization, HTTP cache bypass and partial-range rejection');
 })().catch(error=>{console.error(error);process.exitCode=1;});

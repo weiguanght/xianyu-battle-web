@@ -34,6 +34,8 @@ jobs:
           PY
       - name: Test complete offline downloads
         run: node tests/service-worker.cjs
+      - name: Test shared browser audio transport
+        run: node tests/audio.cjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static game

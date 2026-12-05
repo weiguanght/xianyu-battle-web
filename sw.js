@@ -1,9 +1,18 @@
 /* Only static, same-origin files; no API and no remote media. */
-const CACHE = 'xianyu-offline-25050f818b46';
+const CACHE = 'xianyu-offline-5bd335ad8aed';
 const BASE = new URL('./', self.location.href);
 const marker = new URL('__offline_complete__', BASE).href;
-const shell = ['index.html','style.css','cjs.js','helpers.js','platform.js','offline.js','bootstrap.js','controls.js','precache.json'];
+const shell = ['index.html','style.css','cjs.js','helpers.js','platform.js','audio.js','offline.js','bootstrap.js','controls.js','precache.json'];
 let filling;
+async function fetchWithRetry(url, options) {
+  for (let attempt = 0; ; attempt++) {
+    try {return await fetch(url, options);}
+    catch (error) {
+      if (attempt >= 2) throw error;
+      await new Promise(resolve => setTimeout(resolve, 150 * (attempt + 1)));
+    }
+  }
+}
 function completeResponse(response) {
   if (response.status !== 206) return response;
   // A media server may use 206 even when the response contains the entire file.
@@ -17,11 +26,11 @@ function completeResponse(response) {
 async function downloadComplete(url) {
   // Audio playback can leave a 206 response in the browser HTTP cache. Bypass
   // it when preloading the complete game (Cache.put rejects partial responses).
-  let response = completeResponse(await fetch(url, {cache:'no-store'}));
+  let response = completeResponse(await fetchWithRetry(url, {cache:'no-store'}));
   if (response.status === 206) {
     const retry = new URL(url);
     retry.searchParams.set('__offline_full', Date.now().toString());
-    response = completeResponse(await fetch(retry.href, {cache:'no-store'}));
+    response = completeResponse(await fetchWithRetry(retry.href, {cache:'no-store'}));
   }
   if (response.status !== 200) throw new Error(`完整资源加载失败 (${response.status})：${url}`);
   return response;

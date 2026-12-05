@@ -52,6 +52,7 @@
 - **iOS 专用安装页：[install.html](https://weiguanght.github.io/xianyu-battle-web/install.html)**。请在此页分享并添加到主屏幕，绕过旧游戏入口缓存；旧系统从安装页启动时，在独立窗口内跳转到游戏。
 - 启动脚本、样式、manifest 使用内容哈希文件名；Service Worker 安装绕过 HTTP 缓存，不再将旧 HTML/JS 重新缓存为新版。安装页与 manifest 联网优先、断网回退缓存，不清空存档。
 - 安装页和「单机」设置提供页面版本与启动信息文本；`tests/shell.cjs` 仅检查文本和模拟缓存 API，不查看图片、不运行游戏。
+- 按 [web.dev 全屏指南](https://web.dev/articles/fullscreen?hl=zh-cn)，manifest 使用 `display: fullscreen`；不支持时按规范回退到 `standalone`，同时保留 Apple 主屏幕配置。不能绕过 iOS 系统限制。
 
 ## 完全断网游玩
 

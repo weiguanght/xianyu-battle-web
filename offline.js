@@ -37,6 +37,7 @@
   }
   function patch(module, value, exportName) {
     if (!module.endsWith('.ts')) return value;
+    state.subgame?.patchExport(module, value, exportName);
     if (!value || (typeof value !== "object" && typeof value !== "function")) return value;
     const p = typeof value === "function" ? value.prototype : value;
     const name = module.split("/").pop();
@@ -209,11 +210,20 @@
   System.register = function(name, deps, declare) {
     if (typeof name !== "string") return originalRegister.apply(this, arguments);
     return originalRegister.call(this, name, deps, function(exporter, context) {
-      return declare(function(key, value) {
+      const declaration = declare(function(key, value) {
         if (typeof key === "string") return exporter(key, patch(name, value, key));
         for (const [k, v] of Object.entries(key)) patch(name, v, k);
         return exporter(key);
       }, context);
+      if (name.endsWith('/SubGameMgr.ts')) {
+        const execute = declaration.execute;
+        declaration.execute = function(...args) {
+          const result = execute.apply(this, args);
+          state.subgame?.installManager(window.SubGameMgr);
+          return result;
+        };
+      }
+      return declaration;
     });
   };
   // Remove online/paid entry points and video icons, but retain the reward

@@ -12,6 +12,12 @@
 <body>
   <div id="GameDiv"><div id="Cocos3dGameContainer"><canvas id="GameCanvas" tabindex="0"></canvas></div></div>
   <div id="boot"><strong>咸鱼要战斗 · 单机版</strong><p id="boot-status">正在启动本地游戏…</p><button id="retry" hidden>重新加载</button></div>
+  <section id="city-loading" hidden aria-live="polite" aria-label="守城池加载状态">
+    <strong id="city-loading-title">正在加载守城池…</strong>
+    <p id="city-loading-detail"></p>
+    <button id="city-retry" hidden>重试本关</button>
+    <button id="city-back">返回主页</button>
+  </section>
   <button id="settings-toggle" aria-label="单机设置">单机</button>
   <button id="update-game" hidden>新版本已就绪 · 保存并刷新</button>
   <dialog id="settings"><h2>单机设置</h2><p>无广告 · 无登录 · 存档仅保存在本机</p><p id="cache-status">首次使用需加载本地资源</p><button id="cache-offline">缓存全部资源，供断网游玩</button><button id="export-save">导出存档</button><label class="button">导入存档<input type="file" id="import-save" accept="application/json,.json" hidden></label><button id="reset-save">清空本机存档</button><button id="close-settings">返回游戏</button></dialog>
@@ -22,6 +28,7 @@
   <script src="src/polyfills.bundle.43263.js"></script>
   <script src="src/system.bundle.f45da.js"></script>
   <script src="offline.js"></script>
+  <script src="subgame.js"></script>
   <script src="bootstrap.js"></script>
   <script src="controls.js"></script>
 </body>

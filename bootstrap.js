@@ -7,9 +7,17 @@
     if (scriptLoads.has(path)) return scriptLoads.get(path);
     const promise = new Promise((resolve, reject) => {
       const script = document.createElement("script");
+      const fail = error => {
+        clearTimeout(timer);
+        script.onload = script.onerror = null;
+        scriptLoads.delete(path);
+        script.remove();
+        reject(error);
+      };
+      const timer = setTimeout(() => fail(new Error('本地脚本加载超时：' + path)), 15000);
       script.src = path;
-      script.onload = resolve;
-      script.onerror = () => reject(new Error("本地脚本加载失败：" + path));
+      script.onload = () => {clearTimeout(timer); resolve();};
+      script.onerror = () => fail(new Error("本地脚本加载失败：" + path));
       document.head.appendChild(script);
     });
     scriptLoads.set(path, promise);
@@ -18,6 +26,7 @@
   try {
     if (location.protocol === 'file:') throw new Error('请通过静态服务器打开：在项目目录运行 python3 tools/serve_web.py，然后访问 http://localhost:8765/');
     window.__wxRequire = loadScript;
+    window.__offline.loadScript = loadScript;
     const root = new URL('./', location.href);
     window.__assetKey = url => {
       const path = new URL(url, root);

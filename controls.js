@@ -115,3 +115,71 @@
     sw.postMessage({type: 'STATUS'}, [channel.port2]);
   }).catch(error => notify('缓存暂不可用：' + error.message));
 })();
+
+/* Request fullscreen inside the first real touch-end gesture. Never await boot
+ * first, intercept gameplay input, change DPR, or force re-entry after exit. */
+(() => {
+  const canvas = document.getElementById('GameCanvas');
+  const button = document.getElementById('fullscreen-toggle');
+  const status = document.getElementById('fullscreen-status');
+  const root = document.documentElement;
+  if (!canvas || !button || !status) return;
+  let autoAttempted = false;
+  const active = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function requestMethod() {
+    if (typeof root.requestFullscreen === 'function' && document.fullscreenEnabled !== false) return root.requestFullscreen;
+    const method = root.webkitRequestFullscreen || root.webkitRequestFullScreen;
+    return typeof method === 'function' && document.webkitFullscreenEnabled !== false ? method : null;
+  }
+  function update() {
+    const enabled = active(), supported = !!requestMethod();
+    button.disabled = !enabled && !supported;
+    button.textContent = enabled ? '退出全屏' : '进入全屏';
+    status.textContent = enabled ? '已进入全屏，分辨率保持不变。'
+      : !supported ? '当前浏览器不支持网页全屏，游戏仍可正常游玩。'
+      : autoAttempted ? '可点击上方按钮再次进入全屏。' : '首次触摸并松开游戏区域后尝试全屏。';
+  }
+  function failed() {
+    update();
+    if (requestMethod()) status.textContent = '浏览器未允许全屏，可点击上方按钮重试；不影响游戏。';
+  }
+  function enter() {
+    const method = requestMethod();
+    if (!method || active()) {update(); return;}
+    try {
+      // Fullscreen the whole page, not just the canvas, so settings/loading and
+      // save controls remain available. Legacy WebKit takes no options object.
+      const result = method === root.requestFullscreen
+        ? method.call(root, {navigationUI:'hide'}) : method.call(root);
+      Promise.resolve(result).then(update, failed);
+    } catch {failed();}
+  }
+  function stopAuto() {
+    autoAttempted = true;
+    canvas.removeEventListener('touchend', firstTouch);
+  }
+  function firstTouch(event) {
+    if (!event.isTrusted || event.touches?.length) return;
+    stopAuto();
+    enter();
+  }
+  button.onclick = () => {
+    stopAuto();
+    // Close the modal before changing the fullscreen top layer. The existing
+    // settings close handler resumes the game, without consuming this gesture.
+    const dialog = document.getElementById('settings');
+    if (dialog?.open) dialog.close();
+    if (!active()) {enter(); return;}
+    const exit = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen;
+    try {
+      if (typeof exit !== 'function') {status.textContent = '请通过浏览器返回操作退出全屏。'; return;}
+      Promise.resolve(exit.call(document)).then(update, failed);
+    } catch {failed();}
+  };
+  document.addEventListener('fullscreenchange', update);
+  document.addEventListener('webkitfullscreenchange', update);
+  // The game's native touch-end listener was registered earlier in platform.js;
+  // let it finish first. Passive + no preventDefault keeps dragging unchanged.
+  if (requestMethod()) canvas.addEventListener('touchend', firstTouch, {passive:true});
+  update();
+})();

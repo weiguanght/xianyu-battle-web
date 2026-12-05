@@ -42,70 +42,42 @@ function load(name) {
   declaration.execute(); moduleValues.set(key,values); return values;
 }
 const B = load('BattleConfig'), {BattleFlow} = load('BattleFlow');
-assert.equal(city.balance.growthExponent, 0.8);
-assert.deepEqual(clone(city.balance.startProgress),[0.25,0.15,0.7]);
+assert.equal(city.balance.growthMultiplier,7.5);
+assert.equal(city.balance.growthExponent,Math.log10(7.5));
+assert.equal(city.balance.startProgress,undefined);
 const report = [];
-for (let index = 0; index < B.LEVELS.length; index++) {
-  const level = B.LEVELS[index], plan = city.balance.plans[index], flow = new BattleFlow();
+for (let index=0; index<B.LEVELS.length; index++) {
+  const level=B.LEVELS[index], plan=city.balance.plans[index], flow=new BattleFlow();
   flow.start(index);
-  assert.equal(flow.monstersTotal,plan.total);
-  assert(Math.floor(100*(plan.startKills-1)/plan.total) < Math.round(plan.startProgress*100));
-  assert(Math.floor(100*plan.startKills/plan.total) >= Math.round(plan.startProgress*100));
-  const startStats = clone(flow.stats);
-  const rawWaves = clone(level.waves);
-  // Every health value, including later waves, stays original before the
-  // EXACT kills-based checkpoint. Do not mistake 25% for wave 5 of 20.
-  flow.monstersKilled = plan.startKills - 1;
+  const stats=clone(flow.stats), waves=clone(level.waves);
   for (const wave of level.waves) {
+    const expected=city.balance.enemyHp(index,wave.monsterId,wave.hp);
+    assert(Number.isInteger(expected) && expected>0 && expected<=wave.hp);
     flow._spawnMonster(wave.monsterId,1,0,1,wave.hp);
-    assert.equal(flow.monsters.at(-1).hp,wave.hp);
-    assert.equal(flow.monsters.at(-1).maxHp,wave.hp);
-  }
-  let passed = 0;
-  const checkpointIndex = level.waves.findIndex(wave => (passed += wave.count) > plan.total*plan.startProgress);
-  const wounded = flow.monsters[checkpointIndex];
-  const oldMax = wounded.maxHp;
-  flow._damageMonster(wounded,Math.floor(oldMax*0.35),false);
-  const oldHp = wounded.hp;
-  assert.equal(wounded.maxHp,oldMax);
-  flow._spawnMonster(1,1,0,1,1);
-  const trigger = flow.monsters.at(-1), aliveBefore = flow.monsters.filter(m=>!m.dead).length;
-  flow._damageMonster(trigger,1,false);
-  assert.equal(flow.monstersKilled,plan.startKills);
-  assert.equal(flow.__webHpBalanceActive,true);
-  assert.equal(flow.monsters.filter(m=>!m.dead).length,aliveBefore-1,'balancing must not grant free kills');
-  const nextMax = city.balance.enemyHp(index,wounded.id,oldMax);
-  assert.equal(wounded.maxHp,nextMax);
-  assert.equal(wounded.hp,Math.min(oldHp,Math.max(1,Math.ceil(nextMax*oldHp/oldMax))));
-  assert(wounded.hp <= oldHp,'already wounded enemies must never be healed');
-  assert.equal(flow.hp,B.HP_MAX,'base health and enemy attacks are not a difficulty knob');
-  assert.deepEqual(clone(flow.stats),startStats,'player upgrades/damage must stay original');
-  for (const [i,wave] of level.waves.entries()) {
-    const expected = city.balance.enemyHp(index,wave.monsterId,wave.hp);
-    assert.equal(flow.monsters[i].maxHp,expected);
-    assert(Number.isInteger(expected) && expected > 0 && expected <= wave.hp);
-    flow._spawnMonster(wave.monsterId,1,0,1,wave.hp);
-    const enemy = flow.monsters.at(-1);
-    assert.equal(enemy.hp,expected); assert.equal(enemy.maxHp,expected);
-    const max = enemy.maxHp;
+    const enemy=flow.monsters.at(-1);
+    assert.equal(enemy.hp,expected);
+    assert.equal(enemy.maxHp,expected);
     flow._damageMonster(enemy,1,false);
-    assert.equal(enemy.maxHp,max,'later damage must not repeatedly shrink health');
-    assert.equal(enemy.hp,max-1);
+    assert.equal(enemy.hp,expected-1);
+    assert.equal(enemy.maxHp,expected,'damage must not reapply growth scaling');
   }
-  assert.deepEqual(clone(level.waves),rawWaves,'never mutate the raw waves or compound tuning on replay');
-  const last = level.waves.at(-1);
-  report.push({level:index+1,startProgress:Math.round(plan.startProgress*100)+'%',startKills:plan.startKills,
-    anchors:clone(plan.anchors),checkpointWave:checkpointIndex+1,checkpointHp:{before:oldMax,after:nextMax},
-    finalWaveHp:{before:last.hp,after:city.balance.enemyHp(index,last.monsterId,last.hp)}});
-  flow.start(index);
-  assert.equal(flow.__webHpBalanceActive,false);
-  assert.equal(flow.monstersKilled,0);
-  flow._spawnMonster(last.monsterId,1,0,1,last.hp);
-  assert.equal(flow.monsters.at(-1).maxHp,last.hp,'retry must restore protected early-game health');
-  flow.monstersKilled = plan.startKills;
-  flow._spawnMonster(last.monsterId,1,0,1,last.hp);
-  assert.equal(flow.monsters.at(-1).maxHp,city.balance.enemyHp(index,last.monsterId,last.hp));
+  for (const [kind,base] of Object.entries(plan.anchors)) {
+    const id=level.waves.find(w=>(w.count===1?'boss':'minion')===kind).monsterId;
+    assert.equal(city.balance.enemyHp(index,id,base),base,'initial family HP stays original');
+    assert.equal(city.balance.enemyHp(index,id,base*10),Math.round(base*7.5));
+  }
+  const last=level.waves.at(-1), expected=city.balance.enemyHp(index,last.monsterId,last.hp);
+  for (const progress of [0,0.15,0.25,0.7,0.9]) {
+    flow.start(index);
+    flow.monstersKilled=Math.floor(flow.monstersTotal*progress);
+    flow._spawnMonster(last.monsterId,1,0,1,last.hp);
+    assert.equal(flow.monsters.at(-1).maxHp,expected,'growth is global, independent of progress/retries');
+  }
+  assert.equal(flow.hp,B.HP_MAX);
+  assert.deepEqual(clone(flow.stats),stats);
+  assert.deepEqual(clone(level.waves),waves);
+  report.push({level:index+1,anchors:clone(plan.anchors),finalHp:{before:last.hp,after:expected}});
 }
-assert.deepEqual(clone(B.LEVELS),originalLevels,'counts, timing, enemies, maps and all reward boxes must remain original');
-console.log('PASS exact 25%/15%/70% checkpoints, reduced HP growth, wounded-enemy ratios, no free kills/healing, original rewards/counts and non-compounding retries');
+assert.deepEqual(clone(B.LEVELS),originalLevels,'keep original counts, timing, maps and rewards');
+console.log('PASS global 10x-to-7.5x HP growth from start, original initial HP, no progress gating or cumulative scaling');
 console.log(JSON.stringify(report,null,2));

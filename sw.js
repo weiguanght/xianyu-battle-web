@@ -1,5 +1,5 @@
 /* Only static, same-origin files; no API and no remote media. */
-const CACHE = 'xianyu-offline-c648ab26b508';
+const CACHE = 'xianyu-offline-c22a042a0759';
 const BASE = new URL('./', self.location.href);
 const marker = new URL('__offline_complete__', BASE).href;
 const shell = ['index.html','style.css','cjs.js','helpers.js','platform.js','audio.js','offline.js','subgame.js','bootstrap.js','controls.js','precache.json'];

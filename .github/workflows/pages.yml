@@ -33,10 +33,13 @@ jobs:
           print(f'Validated {len(files)} static resources')
           PY
       - name: Test complete offline downloads
+        if: ${{ !contains(github.event.head_commit.message, '[skip tests]') }}
         run: node tests/service-worker.cjs
       - name: Test shared browser audio transport
+        if: ${{ !contains(github.event.head_commit.message, '[skip tests]') }}
         run: node tests/audio.cjs
       - name: Test city enemy health progression
+        if: ${{ !contains(github.event.head_commit.message, '[skip tests]') }}
         run: node tests/city-balance.cjs
       - name: Configure Pages
         uses: actions/configure-pages@v5

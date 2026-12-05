@@ -4,29 +4,16 @@
   const state = window.__offline;
   const city = state.subgame = {status:'idle', completed:0, total:0,
     idleTimeoutMs:30000, assetTimeoutMs:12000, dependencies:{}, battle:{}};
-  // The result screen's progress is kills / total enemies, NOT wave index.
-  // Keep the user's three early-game regions intact. Once that kill checkpoint
-  // is reached, compress subsequent HP growth; counts, attacks and rewards stay
-  // original. This is per-battle state, never a saved or cumulative difficulty.
-  const balance = city.balance = {growthExponent:0.8, startProgress:[0.25,0.15,0.70], plans:[]};
+  // Apply one global growth curve from the start of every level: an original
+  // 10x HP increase becomes 7.5x. Keep each family's initial HP unchanged.
+  const balance = city.balance = {growthMultiplier:7.5, growthExponent:Math.log10(7.5), plans:[]};
   const family = (plan, id) => plan.bossIds.has(id) ? 'boss' : 'minion';
   function configureBalance(levels) {
-    balance.plans = levels.map((level, index) => {
-      const total = level.waves.reduce((n, wave) => n + wave.count, 0);
-      const plan = {total, startProgress:balance.startProgress[index],
-        startKills:Math.ceil(total * balance.startProgress[index]),
+    balance.plans = levels.map(level => {
+      const plan = {
         bossIds:new Set(level.waves.filter(wave => wave.count === 1).map(wave => wave.monsterId)),
-        anchors:{minion:1,boss:1}};
-      let passed = 0;
-      for (const wave of level.waves) {
-        passed += wave.count;
-        // Use the last fully protected waves as HP anchors; including the
-        // already-too-hard checkpoint wave would preserve its health spike.
-        if (passed <= total * plan.startProgress) {
-          const kind = family(plan, wave.monsterId);
-          plan.anchors[kind] = Math.max(plan.anchors[kind], wave.hp);
-        }
-      }
+        anchors:{minion:level.waves.find(wave => wave.count > 1)?.hp || 1,
+          boss:level.waves.find(wave => wave.count === 1)?.hp || 1}};
       return plan;
     });
   }
@@ -37,23 +24,6 @@
     if (originalHp <= base) return originalHp;
     return Math.min(originalHp, Math.max(1, Math.round(base * Math.pow(originalHp / base, balance.growthExponent))));
   };
-  function activateBalance(flow) {
-    const plan = balance.plans[flow.levelIdx];
-    if (flow.__webHpBalanceActive || !plan || flow.monstersKilled < plan.startKills) return;
-    flow.__webHpBalanceActive = true;
-    // Some enemies have already spawned before the checkpoint is reached.
-    // Update these ONCE, preserving damage percentage, never healing, granting
-    // free kills, or repeatedly scanning combat objects on a timer.
-    for (const monster of flow.monsters) {
-      if (monster.dead || monster.hp <= 0) continue;
-      const previousMax = monster.maxHp;
-      const nextMax = balance.enemyHp(flow.levelIdx, monster.id, previousMax);
-      if (nextMax < previousMax) {
-        monster.hp = Math.min(monster.hp, Math.max(1, Math.ceil(nextMax * monster.hp / previousMax)));
-        monster.maxHp = nextMax;
-      }
-    }
-  }
   const overlay = document.getElementById('city-loading');
   const title = document.getElementById('city-loading-title');
   const detail = document.getElementById('city-loading-detail');
@@ -152,17 +122,10 @@
       if (key === 'LEVELS') configureBalance(value);
     }
     if (module.endsWith('/BattleFlow.ts') && key === 'BattleFlow') {
-      const p = value.prototype, start = p.start, spawn = p._spawnMonster, damage = p._damageMonster;
-      p.start = function(...args) {this.__webHpBalanceActive = false; return start.apply(this,args);};
+      const p = value.prototype, spawn = p._spawnMonster;
       p._spawnMonster = function(id,lane,index,count,hp) {
-        activateBalance(this);
-        if (this.__webHpBalanceActive && hp != null) hp = balance.enemyHp(this.levelIdx,id,hp);
+        if (hp != null) hp = balance.enemyHp(this.levelIdx,id,hp);
         return spawn.call(this,id,lane,index,count,hp);
-      };
-      p._damageMonster = function(...args) {
-        const result = damage.apply(this,args);
-        activateBalance(this);
-        return result;
       };
     }
     if (module.endsWith('/Util.ts') && key === 'Util') {

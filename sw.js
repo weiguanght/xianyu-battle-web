@@ -1,9 +1,31 @@
 /* Only static, same-origin files; no API and no remote media. */
-const CACHE = 'xianyu-offline-9dd5941fe5d3';
+const CACHE = 'xianyu-offline-25050f818b46';
 const BASE = new URL('./', self.location.href);
 const marker = new URL('__offline_complete__', BASE).href;
 const shell = ['index.html','style.css','cjs.js','helpers.js','platform.js','offline.js','bootstrap.js','controls.js','precache.json'];
 let filling;
+function completeResponse(response) {
+  if (response.status !== 206) return response;
+  // A media server may use 206 even when the response contains the entire file.
+  // Only normalize a provably complete range; never cache a partial fragment.
+  const range = /^bytes 0-(\d+)\/(\d+)$/.exec(response.headers.get('Content-Range') || '');
+  if (!range || Number(range[1]) + 1 !== Number(range[2])) return response;
+  const headers = new Headers(response.headers);
+  headers.delete('Content-Range');
+  return new Response(response.body, {status:200, headers});
+}
+async function downloadComplete(url) {
+  // Audio playback can leave a 206 response in the browser HTTP cache. Bypass
+  // it when preloading the complete game (Cache.put rejects partial responses).
+  let response = completeResponse(await fetch(url, {cache:'no-store'}));
+  if (response.status === 206) {
+    const retry = new URL(url);
+    retry.searchParams.set('__offline_full', Date.now().toString());
+    response = completeResponse(await fetch(retry.href, {cache:'no-store'}));
+  }
+  if (response.status !== 200) throw new Error(`完整资源加载失败 (${response.status})：${url}`);
+  return response;
+}
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(CACHE);
   await cache.addAll(shell.map(file => new URL(file, BASE).href));
@@ -64,8 +86,7 @@ self.addEventListener('message', event => {
           while (next < files.length) {
             const url = new URL(files[next++],BASE).href;
             if (!(await cache.match(url))) {
-              const response = await fetch(url);
-              if (!response.ok) throw new Error(`资源加载失败 (${response.status})：${url}`);
+              const response = await downloadComplete(url);
               await cache.put(url,response);
             }
             current++;

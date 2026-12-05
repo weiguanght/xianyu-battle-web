@@ -32,6 +32,8 @@ jobs:
               raise SystemExit(f'Missing static resources: {missing}')
           print(f'Validated {len(files)} static resources')
           PY
+      - name: Test complete offline downloads
+        run: node tests/service-worker.cjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static game

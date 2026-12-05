@@ -1,8 +1,8 @@
 /* Only static, same-origin files; no API and no remote media. */
-const CACHE = 'xianyu-offline-5864ec3661d3';
+const CACHE = 'xianyu-offline-d149fe1f7d31';
 const BASE = new URL('./', self.location.href);
 const marker = new URL('__offline_complete__', BASE).href;
-const shell = ['index.html','style.css','cjs.js','helpers.js','platform.js','audio.js','offline.js','subgame.js','bootstrap.js','controls.js','precache.json'];
+const shell = ['index.html','manifest.webmanifest','style.css','cjs.js','helpers.js','platform.js','audio.js','offline.js','subgame.js','bootstrap.js','controls.js','precache.json'];
 let filling;
 async function fetchWithRetry(url, options) {
   for (let attempt = 0; ; attempt++) {

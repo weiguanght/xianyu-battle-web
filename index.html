@@ -4,9 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
   <meta name="theme-color" content="#242c39">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="咸鱼要战斗">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'">
   <title>咸鱼要战斗 · 单机版</title>
   <link rel="icon" href="data:,">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,7 +24,7 @@
   </section>
   <button id="settings-toggle" aria-label="单机设置">单机</button>
   <button id="update-game" hidden>新版本已就绪 · 保存并刷新</button>
-  <dialog id="settings"><h2>单机设置</h2><p>无广告 · 无登录 · 存档仅保存在本机</p><button id="fullscreen-toggle">进入全屏</button><p id="fullscreen-status">首次触摸并松开游戏区域后尝试全屏</p><p id="cache-status">首次使用需加载本地资源</p><button id="cache-offline">缓存全部资源，供断网游玩</button><button id="export-save">导出存档</button><label class="button">导入存档<input type="file" id="import-save" accept="application/json,.json" hidden></label><button id="reset-save">清空本机存档</button><button id="close-settings">返回游戏</button></dialog>
+  <dialog id="settings"><h2>单机设置</h2><p>无广告 · 无登录 · 存档仅保存在本机</p><button id="fullscreen-toggle">进入全屏</button><p id="fullscreen-status">首次触摸并松开游戏区域后尝试全屏</p><p id="ios-install-help" hidden>iPhone / iPad：请用 Safari 打开新版游戏，点「分享」→「添加到主屏幕」，再从新图标启动；若有「作为 Web App 打开」选项，请开启。旧图标可能需要重新添加。请先导出存档备份，主屏幕应用和浏览器的存档不保证共用，必要时手动导入；不要清除网站数据。</p><p id="cache-status">首次使用需加载本地资源</p><button id="cache-offline">缓存全部资源，供断网游玩</button><button id="export-save">导出存档</button><label class="button">导入存档<input type="file" id="import-save" accept="application/json,.json" hidden></label><button id="reset-save">清空本机存档</button><button id="close-settings">返回游戏</button></dialog>
   <script src="cjs.js"></script>
   <script src="platform.js"></script>
   <script src="audio.js"></script>

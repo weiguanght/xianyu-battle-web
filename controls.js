@@ -19,7 +19,7 @@
   function close() {dialog.close();}
   document.getElementById('settings-toggle').onclick = open;
   document.getElementById('close-settings').onclick = close;
-  dialog.addEventListener('close', () => window.__offline.cc?.game.resume());
+  dialog.addEventListener('close', () => {if (!dialog.open) window.__offline.cc?.game.resume();});
   document.getElementById('export-save').onclick = () => {
     saveNow();
     const entries = {};
@@ -116,15 +116,21 @@
   }).catch(error => notify('缓存暂不可用：' + error.message));
 })();
 
-/* Request fullscreen inside the first real touch-end gesture. Never await boot
- * first, intercept gameplay input, change DPR, or force re-entry after exit. */
+/* Native fullscreen where supported; iOS Home Screen web apps use standalone
+ * mode instead. Never intercept gameplay input or change DPR. */
 (() => {
   const canvas = document.getElementById('GameCanvas');
   const button = document.getElementById('fullscreen-toggle');
   const status = document.getElementById('fullscreen-status');
+  const installHelp = document.getElementById('ios-install-help');
   const root = document.documentElement;
   if (!canvas || !button || !status) return;
   let autoAttempted = false;
+  let failureMessage = '';
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent)
+    || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const standaloneMedia = window.matchMedia('(display-mode: standalone)');
+  const standalone = () => navigator.standalone === true || standaloneMedia.matches;
   const active = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   function requestMethod() {
     if (typeof root.requestFullscreen === 'function' && document.fullscreenEnabled !== false) return root.requestFullscreen;
@@ -132,27 +138,45 @@
     return typeof method === 'function' && document.webkitFullscreenEnabled !== false ? method : null;
   }
   function update() {
-    const enabled = active(), supported = !!requestMethod();
-    button.disabled = !enabled && !supported;
-    button.textContent = enabled ? '退出全屏' : '进入全屏';
+    const enabled = active(), installed = standalone(), supported = !!requestMethod();
+    button.disabled = !enabled && (installed || !supported);
+    button.textContent = enabled ? '退出全屏' : installed ? '已在主屏幕模式'
+      : !supported && ios ? '请添加到主屏幕' : '进入全屏';
+    if (installHelp) installHelp.hidden = !ios || installed || enabled;
     status.textContent = enabled ? '已进入全屏，分辨率保持不变。'
+      : installed ? '已从主屏幕独立启动，没有浏览器地址栏。系统状态栏和底部指示条由系统控制，网页不能强制隐藏。'
+      : failureMessage ? failureMessage
+      : !supported && ios ? '此版本 iOS 浏览器不支持整页全屏，包括 Safari 和 Chrome。请按下方说明从主屏幕启动。'
       : !supported ? '当前浏览器不支持网页全屏，游戏仍可正常游玩。'
       : autoAttempted ? '可点击上方按钮再次进入全屏。' : '首次触摸并松开游戏区域后尝试全屏。';
   }
-  function failed() {
+  function failed(restoreDialog) {
+    failureMessage = ios
+      ? 'iOS 未允许整页全屏。Safari 和 Chrome 都可能受此限制，请按下方说明添加到主屏幕；游戏仍可正常游玩。'
+      : '浏览器未允许全屏，可点击上方按钮重试；不影响游戏。';
     update();
-    if (requestMethod()) status.textContent = '浏览器未允许全屏，可点击上方按钮重试；不影响游戏。';
+    // Manual failures must stay visible instead of silently closing settings.
+    const dialog = document.getElementById('settings');
+    if (restoreDialog && !active() && !standalone() && dialog && !dialog.open) {
+      window.__offline.cc?.game.pause();
+      dialog.showModal();
+    }
   }
-  function enter() {
+  function enter(restoreDialog = false) {
     const method = requestMethod();
-    if (!method || active()) {update(); return;}
+    if (!method || active() || standalone()) {update(); return;}
+    failureMessage = '';
     try {
       // Fullscreen the whole page, not just the canvas, so settings/loading and
       // save controls remain available. Legacy WebKit takes no options object.
       const result = method === root.requestFullscreen
         ? method.call(root, {navigationUI:'hide'}) : method.call(root);
-      Promise.resolve(result).then(update, failed);
-    } catch {failed();}
+      const finish = () => active() ? update() : failed(restoreDialog);
+      if (result && typeof result.then === 'function') result.then(finish, () => failed(restoreDialog));
+      // Legacy WebKit returns no Promise; wait briefly for fullscreenchange,
+      // then verify the actual state rather than treating a no-op as success.
+      else setTimeout(finish, 400);
+    } catch {failed(restoreDialog);}
   }
   function stopAuto() {
     autoAttempted = true;
@@ -165,21 +189,26 @@
   }
   button.onclick = () => {
     stopAuto();
+    if (!active() && (standalone() || !requestMethod())) {update(); return;}
     // Close the modal before changing the fullscreen top layer. The existing
     // settings close handler resumes the game, without consuming this gesture.
     const dialog = document.getElementById('settings');
+    const wasOpen = !!dialog?.open;
     if (dialog?.open) dialog.close();
-    if (!active()) {enter(); return;}
+    if (!active()) {enter(wasOpen); return;}
     const exit = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen;
     try {
       if (typeof exit !== 'function') {status.textContent = '请通过浏览器返回操作退出全屏。'; return;}
-      Promise.resolve(exit.call(document)).then(update, failed);
-    } catch {failed();}
+      Promise.resolve(exit.call(document)).then(update, () => failed(wasOpen));
+    } catch {failed(wasOpen);}
   };
   document.addEventListener('fullscreenchange', update);
   document.addEventListener('webkitfullscreenchange', update);
+  // Home Screen launch is not document.fullscreenElement and has no JS exit.
+  if (standaloneMedia.addEventListener) standaloneMedia.addEventListener('change', update);
+  else standaloneMedia.addListener?.(update);
   // The game's native touch-end listener was registered earlier in platform.js;
   // let it finish first. Passive + no preventDefault keeps dragging unchanged.
-  if (requestMethod()) canvas.addEventListener('touchend', firstTouch, {passive:true});
+  if (requestMethod() && !standalone()) canvas.addEventListener('touchend', firstTouch, {passive:true});
   update();
 })();

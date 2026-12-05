@@ -1,0 +1,1 @@
+function _instanceof(n,t){return null!=t&&"u">typeof Symbol&&t[Symbol.hasInstance]?!!t[Symbol.hasInstance](n):n instanceof t}exports._=_instanceof;

@@ -93,6 +93,39 @@ async function ready(level) {
   assert.equal(await page.evaluate(() => __game.flow.state), 2);
   await page.evaluate(() => __game.hudView._onTapResume());
   assert.equal(await page.evaluate(() => __game.flow.state), 1);
+  // Exercise the ACTUAL loaded battle model and module-boundary HP hooks, not
+  // just the standalone formula. The isolated model does not alter this run.
+  const health = await page.evaluate(level => {
+    const balancing = __offline.subgame.balance, cfg = __offline.subgame.battle;
+    const plan = balancing.plans[level-1], model = new __game.flow.constructor();
+    model.start(level-1);
+    const boss = cfg.LEVELS[level-1].waves.filter(w=>w.count===1).at(-1);
+    model.monstersKilled = plan.startKills-1;
+    model._spawnMonster(boss.monsterId,1,0,1,boss.hp);
+    const enemy = model.monsters.at(-1), before = enemy.maxHp;
+    model._damageMonster(enemy,Math.floor(boss.hp*0.25),false);
+    const wounded = enemy.hp;
+    model._spawnMonster(1,1,0,1,1);
+    model._damageMonster(model.monsters.at(-1),1,false);
+    const after = enemy.maxHp, hpAfter = enemy.hp;
+    model._spawnMonster(boss.monsterId,1,0,1,boss.hp);
+    const spawned = model.monsters.at(-1).maxHp;
+    const kills = model.monstersKilled;
+    model._damageMonster(enemy,1,false);
+    const unchanged = enemy.maxHp;
+    model.start(level-1);
+    model._spawnMonster(boss.monsterId,1,0,1,boss.hp);
+    return {before,after,hpAfter,wounded,spawned,unchanged,retry:model.monsters.at(-1).maxHp,
+      expected:balancing.enemyHp(level-1,boss.monsterId,boss.hp),kills,startKills:plan.startKills,
+      progress:plan.startProgress,total:plan.total,baseHp:model.hp};
+  },level);
+  assert.equal(health.progress,[0.25,0.15,0.7][level-1]);
+  assert.equal(health.kills,health.startKills);
+  assert(health.after < health.before);
+  assert.equal(health.after,health.expected); assert.equal(health.spawned,health.expected);
+  assert.equal(health.unchanged,health.expected); assert.equal(health.retry,health.before);
+  assert.equal(health.hpAfter,Math.min(health.wounded,Math.max(1,Math.ceil(health.after*health.wounded/health.before))));
+  assert.equal(health.baseHp,5);
 }
 async function quit() {
   await page.evaluate(() => __game.hudView._onTapQuit());

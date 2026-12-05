@@ -102,7 +102,7 @@ async function ready(level) {
     const boss = cfg.LEVELS[level-1].waves.filter(w=>w.count===1).at(-1);
     model._spawnMonster(boss.monsterId,1,0,1,boss.hp);
     const enemy = model.monsters.at(-1), before = enemy.maxHp;
-    model._damageMonster(enemy,Math.floor(boss.hp*0.25),false);
+    model._damageMonster(enemy,Math.floor(before*0.25),false);
     const wounded = enemy.hp;
     model._spawnMonster(1,1,0,1,1);
     model._damageMonster(model.monsters.at(-1),1,false);

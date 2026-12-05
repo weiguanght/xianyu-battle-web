@@ -37,6 +37,7 @@
   }
   function patch(module, value, exportName) {
     if (!module.endsWith('.ts')) return value;
+    state.playSpeed?.patchExport(module, value, exportName);
     state.subgame?.patchExport(module, value, exportName);
     if (!value || (typeof value !== "object" && typeof value !== "function")) return value;
     const p = typeof value === "function" ? value.prototype : value;

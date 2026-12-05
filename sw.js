@@ -1,8 +1,8 @@
 /* Only static, same-origin files; no API and no remote media. */
-const CACHE = 'xianyu-offline-d149fe1f7d31';
+const CACHE = 'xianyu-offline-b51ffb1bb8cc';
 const BASE = new URL('./', self.location.href);
 const marker = new URL('__offline_complete__', BASE).href;
-const shell = ['index.html','manifest.webmanifest','style.css','cjs.js','helpers.js','platform.js','audio.js','offline.js','subgame.js','bootstrap.js','controls.js','precache.json'];
+const shell = ['index.html','install.html','install.js','manifest.webmanifest','style.css','cjs.js','helpers.js','platform.js','audio.js','offline.js','subgame.js','bootstrap.js','controls.js','precache.json'].concat(["audio.f4e4af26f31b.js", "bootstrap.db6606bf008a.js", "cjs.a80f821646ee.js", "controls.6b9371565d05.js", "helpers.0cf1b6045d45.js", "install.bd9274166c69.js", "manifest.8ad11bb5d1d4.webmanifest", "offline.6656b0860e70.js", "platform.fd127bcb5067.js", "style.73844a254e13.css", "subgame.c1a283c2a6e0.js"]);
 let filling;
 async function fetchWithRetry(url, options) {
   for (let attempt = 0; ; attempt++) {
@@ -37,7 +37,14 @@ async function downloadComplete(url) {
 }
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(CACHE);
-  await cache.addAll(shell.map(file => new URL(file, BASE).href));
+  // updateViaCache:none only refreshes sw.js. addAll() could otherwise copy
+  // still-fresh HTTP-cached HTML/JS from the previous deployment forever.
+  await Promise.all(shell.map(async file => {
+    const url = new URL(file, BASE).href;
+    const response = await fetchWithRetry(url, {cache:'no-store'});
+    if (response.status !== 200) throw new Error(`启动文件加载失败 (${response.status})：${url}`);
+    await cache.put(url, response);
+  }));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', event => event.waitUntil((async () => {
@@ -67,6 +74,16 @@ self.addEventListener('fetch', event => {
     const cache = await caches.open(CACHE);
     const key = url.href.replace(/[?#].*$/, '');
     const stored = await cache.match(key);
+    // Installation must see fresh Apple meta tags and manifest. Offline
+    // fallback is allowed, but never clear saves or auto-reload a battle.
+    if (url.pathname === BASE.pathname + 'install.html' || url.pathname.endsWith('.webmanifest')) {
+      try {
+        const response = await fetchWithRetry(request, {cache:'no-store'});
+        if (response.status === 200) {await cache.put(key,response.clone()); return response;}
+        if (!stored) return response;
+      } catch (error) {if (!stored) throw error;}
+      return stored;
+    }
     if (stored) return rangeResponse(request,stored);
     if (request.mode === 'navigate' && (url.pathname === BASE.pathname || url.pathname === BASE.pathname + 'index.html')) {
       const index = await cache.match(new URL('index.html',BASE).href);

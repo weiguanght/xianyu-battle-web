@@ -3,7 +3,7 @@
   "name": "咸鱼要战斗 · 单机版",
   "short_name": "咸鱼要战斗",
   "lang": "zh-CN",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#242c39",

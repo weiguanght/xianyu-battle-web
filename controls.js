@@ -123,15 +123,19 @@
   const button = document.getElementById('fullscreen-toggle');
   const status = document.getElementById('fullscreen-status');
   const installHelp = document.getElementById('ios-install-help');
+  const installLink = document.getElementById('fullscreen-install');
+  const launchInfo = document.getElementById('launch-info');
   const root = document.documentElement;
   if (!canvas || !button || !status) return;
   let autoAttempted = false;
   let failureMessage = '';
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent)
-    || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const ios = /iPad|iPhone|iPod/i.test(navigator.userAgent)
+    || (/Mac/i.test(navigator.platform || navigator.userAgent) && navigator.maxTouchPoints > 1)
+    || typeof navigator.standalone === 'boolean';
   const standaloneMedia = window.matchMedia('(display-mode: standalone)');
-  const standalone = () => navigator.standalone === true || standaloneMedia.matches;
   const active = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const standalone = () => navigator.standalone === true || standaloneMedia.matches
+    || (!active() && window.matchMedia('(display-mode: fullscreen)').matches);
   function requestMethod() {
     if (typeof root.requestFullscreen === 'function' && document.fullscreenEnabled !== false) return root.requestFullscreen;
     const method = root.webkitRequestFullscreen || root.webkitRequestFullScreen;
@@ -143,6 +147,16 @@
     button.textContent = enabled ? '退出全屏' : installed ? '已在主屏幕模式'
       : !supported && ios ? '请添加到主屏幕' : '进入全屏';
     if (installHelp) installHelp.hidden = !ios || installed || enabled;
+    if (installLink) installLink.hidden = !ios || installed || enabled;
+    if (launchInfo) launchInfo.textContent = [
+      '页面版本：' + (document.querySelector('meta[name="game-build"]')?.content || '未知'),
+      '启动方式：' + (installed ? '主屏幕独立窗口' : '浏览器窗口'),
+      '主屏幕信号：' + String(navigator.standalone),
+      '独立显示模式：' + standaloneMedia.matches,
+      'iOS 识别：' + ios,
+      '全屏接口可用：' + supported,
+      '浏览器：' + navigator.userAgent
+    ].join('\n');
     status.textContent = enabled ? '已进入全屏，分辨率保持不变。'
       : installed ? '已从主屏幕独立启动，没有浏览器地址栏。系统状态栏和底部指示条由系统控制，网页不能强制隐藏。'
       : failureMessage ? failureMessage

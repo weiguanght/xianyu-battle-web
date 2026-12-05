@@ -1,0 +1,1 @@
+System.register("chunks:///_virtual/gameSoldier",[],function(){return{execute:function(){}}});System.register("virtual:///prerequisite-imports/gameSoldier",["chunks:///_virtual/gameSoldier"],function(e,t){return{setters:[function(t){var r={};for(var i in t)"default"!==i&&"__esModule"!==i&&(r[i]=t[i]);e(r)}],execute:function(){}}});

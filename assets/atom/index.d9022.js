@@ -1,0 +1,1 @@
+System.register("chunks:///_virtual/atom",[],function(){return{execute:function(){}}});System.register("virtual:///prerequisite-imports/atom",["chunks:///_virtual/atom"],function(t,e){return{setters:[function(e){var r={};for(var u in e)"default"!==u&&"__esModule"!==u&&(r[u]=e[u]);t(r)}],execute:function(){}}});

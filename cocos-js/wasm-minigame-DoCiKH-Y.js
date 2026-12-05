@@ -1,0 +1,3 @@
+window.__cjs.run("cocos-js/wasm-minigame-DoCiKH-Y.js",function(exports,require,module){
+System.register(["./global-exports-CR3GRnjt.js","./gc-object-CKHc4SnS.js"],function(n){return{setters:[null,null],execute:function(){var t;function e(n){return new Promise(function(t){t("cocos-js/"+n)})}n({e:function(){return t||(t=new Promise(function(n){n()}))},f:function(n){return new Promise(function(t,r){e(n).then(function(n){globalThis.fsUtils.readArrayBuffer(n,function(n,e){n?r(n):t(e)})}).catch(function(){})})},i:function(n,t){return e(n).then(function(n){return CCWebAssembly.instantiate(n,t)})}})}}});
+});

@@ -1,0 +1,1 @@
+{"importBase":"import","nativeBase":"native","name":"videoPC","deps":["loading"],"uuids":["ddoK0TnM5DsKNFTaxC5BVk","c340mPvJFP6b9Z+O0el6/i@f9941"],"paths":{"0":["prefabs/videoAdUI",0,1]},"scenes":{},"packs":{},"versions":{"import":[0,"61c54"],"native":[]},"redirect":[1,"0"],"debug":false,"extensionMap":{},"hasPreloadScript":true,"dependencyRelationships":{},"types":["cc.Prefab"]}

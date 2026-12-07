@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="咸鱼要战斗">
-  <meta name="game-build" content="67f018b9f3bd">
+  <meta name="game-build" content="c31727ff23d3">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'">
   <title>咸鱼要战斗 · 单机版</title>
   <link rel="icon" href="data:,">
   <link rel="manifest" href="manifest.7fe8371ec251.webmanifest">
-  <link rel="stylesheet" href="style.43144b7abc27.css">
+  <link rel="stylesheet" href="style.982939e15636.css">
 </head>
 <body>
   <div id="GameDiv"><div id="Cocos3dGameContainer"><canvas id="GameCanvas" tabindex="0"></canvas></div></div>
@@ -25,14 +25,14 @@
     <button id="city-back">返回主页</button>
   </section>
   <div id="quick-controls">
-    <button id="settings-toggle" type="button" aria-label="单机设置">单机</button>
     <button id="speed-toggle" type="button" aria-label="游戏速度 1 倍，点击切换到 2 倍" title="点击循环切换 1 / 2 / 3 倍速" disabled>1×</button>
-    <button id="skills-toggle" type="button" aria-label="锦囊妙计：免费自选主动和被动技能" hidden>锦囊妙计</button>
   </div>
+  <button id="settings-toggle" type="button" data-game-menu="SetUI" aria-label="单机设置" hidden>单机</button>
+  <button id="skills-toggle" type="button" data-game-menu="HomeUI" aria-label="锦囊妙计：免费自选主动和被动技能" hidden>锦囊妙计</button>
   <button id="update-game" hidden>新版本已就绪 · 保存并刷新</button>
-  <dialog id="settings"><h2>单机设置</h2><p>无广告 · 无登录 · 存档仅保存在本机</p><p>页面版本：67f018b9f3bd</p>
+  <dialog id="settings"><h2>单机设置</h2><p>无广告 · 无登录 · 存档仅保存在本机</p><p>页面版本：c31727ff23d3</p>
     <section aria-label="单机资源"><button id="fill-resources" type="button" disabled>一键刷满全部资源</button><p>金币、体力、民币、钻石、包子、免广告券及礼盒、解锁卡和全部武器补至 999,999,999；不修改段位、关卡和战绩。建议先导出存档。</p><p id="resource-status" role="status" aria-live="polite">游戏加载完成后可使用</p></section>
-    <button id="fullscreen-toggle">进入全屏</button><p id="fullscreen-status">首次触摸并松开游戏区域后尝试全屏</p><p id="ios-install-help" hidden>iPhone / iPad：先导出存档，再打开下方专用安装页，在安装页点「分享」→「添加到主屏幕」；若有「作为 Web App 打开」，请开启。然后从新图标启动。主屏幕应用和浏览器的存档不保证共用，必要时手动导入；不要清除网站数据。</p><a id="fullscreen-install" class="button" href="install.html" hidden>打开 iOS 主屏幕安装页</a><details><summary>启动信息（文本）</summary><pre id="launch-info"></pre></details><p id="cache-status">首次使用需加载本地资源</p><button id="cache-offline">缓存全部资源，供断网游玩</button><button id="export-save">导出存档</button><label class="button">导入存档<input type="file" id="import-save" accept="application/json,.json" hidden></label><button id="reset-save">清空本机存档</button><button id="close-settings">返回游戏</button></dialog>
+    <button id="fullscreen-toggle">进入全屏</button><p id="fullscreen-status">首次触摸并松开游戏区域后尝试全屏</p><p id="ios-install-help" hidden>iPhone / iPad：先导出存档，再打开下方专用安装页，在安装页点「分享」→「添加到主屏幕」；若有「作为 Web App 打开」，请开启。然后从新图标启动。主屏幕应用和浏览器的存档不保证共用，必要时手动导入；不要清除网站数据。</p><a id="fullscreen-install" class="button" href="install.html" hidden>打开 iOS 主屏幕安装页</a><details><summary>启动信息（文本）</summary><pre id="launch-info"></pre></details><p id="cache-status">首次使用需加载本地资源</p><button id="cache-offline">缓存全部资源，供断网游玩</button><button id="export-save">导出存档</button><label class="button">导入存档<input type="file" id="import-save" accept="application/json,.json" hidden></label><button id="reset-save">清空本机存档</button><button id="close-settings">返回设置菜单</button></dialog>
   <dialog id="skills-dialog" aria-labelledby="skills-title">
     <h2 id="skills-title">锦囊妙计</h2>
     <p>所有主动 / 被动技能免费自选，无需购买或抽奖。保留原游戏 2 个主动、6 个被动槽位，同一技能不能重复装备。保存后进入下一场战斗生效，刷新和每日重置不会丢失。</p>
@@ -52,11 +52,12 @@
   <script src="helpers.0cf1b6045d45.js"></script>
   <script src="src/polyfills.bundle.43263.js"></script>
   <script src="src/system.bundle.f45da.js"></script>
-  <script src="offline.c7bb808bad05.js"></script>
+  <script src="offline.bf677c40b3ef.js"></script>
   <script src="speed.7f88e816876e.js"></script>
   <script src="subgame.c1a283c2a6e0.js"></script>
-  <script src="sandbox.806755b8be13.js"></script>
+  <script src="sandbox.875b161de3fd.js"></script>
+  <script src="menu.c27b99073e9b.js"></script>
   <script src="bootstrap.db6606bf008a.js"></script>
-  <script src="controls.6b9371565d05.js"></script>
+  <script src="controls.a99aceb1924b.js"></script>
 </body>
 </html>

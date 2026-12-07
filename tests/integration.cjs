@@ -6,6 +6,15 @@ const {chromium} = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const URL_BASE = process.env.GAME_URL || 'http://localhost:8765';
 let browser;
 let observedPage;
+async function openOffline(page) {
+  await page.evaluate(() => rd.UI.showDialog('homeActivity:prefab/setUI'));
+  await page.locator('#settings-toggle').click();
+}
+async function closeOffline(page) {
+  await page.locator('#close-settings').click();
+  await page.waitForFunction(() => !cc.game.isPaused());
+  await page.evaluate(() => rd.UI.hideDialog('homeActivity:prefab/setUI'));
+}
 async function ready(page) {
   await page.waitForFunction(() => window.__offline?.started && window.gg?.Game?._isInit && gg.Game.Data._gameState==='game_start' && gg.Game.player?.bagMgr?.pendingGrids?.length === 5 && gg.Game.player.bagMgr.pendingGrids.every(g=>g.bindColumn?.node?.activeInHierarchy), null, {timeout:30000});
   await page.waitForTimeout(1200);
@@ -155,7 +164,7 @@ async function invoke(page,name,method) {
   const rank=await page.evaluate(()=>gg.App.Rank.getRankInfo(__offline.RankType.normal));
   assert.equal(rank.rank.length,1);assert.equal(rank.myRank.userId,'local-player');
   console.log('PASS local-only ranking');
-  await page.locator('#settings-toggle').click();
+  await openOffline(page);
   assert(await page.locator('#settings').isVisible());
   const download=page.waitForEvent('download');await page.locator('#export-save').click();
   const exported=await download;
@@ -171,7 +180,7 @@ async function invoke(page,name,method) {
   await readyHome(page);
   assert.equal(await page.evaluate(()=>gg.Value.getCount(__offline.ValueType.coin)),saved.coin);
   console.log('PASS save export and import without stale page overwriting imported progress');
-  await page.locator('#settings-toggle').click();
+  await openOffline(page);
   await page.locator('#import-save').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{"game":"wrong"}')});
   await page.waitForFunction(()=>document.querySelector('#cache-status').textContent.includes('导入失败'));
   assert.equal(await page.evaluate(()=>gg.Value.getCount(__offline.ValueType.coin)),saved.coin);
@@ -179,7 +188,7 @@ async function invoke(page,name,method) {
   await page.locator('#cache-offline').click();
   await page.waitForFunction(()=>__offline.cacheReady||!document.querySelector('#cache-offline').disabled,null,{timeout:Number(process.env.CACHE_TIMEOUT_MS||180000)});
   assert(await page.evaluate(()=>__offline.cacheReady),await page.locator('#cache-status').textContent());
-  await page.locator('#close-settings').click();
+  await closeOffline(page);
   console.log('PASS save export and complete static resource cache');
   await context.setOffline(true);
   await page.reload();
@@ -197,14 +206,14 @@ async function invoke(page,name,method) {
   assert(unitIndex >= 0, 'offline round must offer a deployable unit');
   await drag(page,cdp,unitIndex,'2_0');
   console.log('PASS full browser reload, save restore and playable combat while offline');
-  await page.locator('#settings-toggle').click();
+  await openOffline(page);
   const resetLoad=page.waitForEvent('load');
   await page.locator('#reset-save').click();await resetLoad;
   await ready(page);
   assert.equal(await page.evaluate(()=>gg.Value.getCount(__offline.ValueType.coin)),0);
   assert.equal(await page.evaluate(()=>gg.Value.getCount(__offline.ValueType.historyWinCnt)),0);
   console.log('PASS clearing local progress without outgoing page restoring the old save');
-  await page.locator('#settings-toggle').click();
+  await openOffline(page);
   const importLoad=page.waitForEvent('load');
   await page.locator('#import-save').setInputFiles({name:'restore.json',mimeType:'application/json',buffer:saveBuffer});
   await importLoad;await readyHome(page);

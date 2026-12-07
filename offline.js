@@ -40,6 +40,7 @@
     state.playSpeed?.patchExport(module, value, exportName);
     state.subgame?.patchExport(module, value, exportName);
     state.sandbox?.patchExport(module, value, exportName);
+    state.menuUI?.patchExport(module, value, exportName);
     if (!value || (typeof value !== "object" && typeof value !== "function")) return value;
     const p = typeof value === "function" ? value.prototype : value;
     const name = module.split("/").pop();

@@ -20,6 +20,15 @@ async function launchHome() {
   if (await page.evaluate(() => document.getElementById('skills-toggle').hidden)) await page.evaluate(() => gg.Game.exitGame(0));
   await home();
 }
+async function openOffline() {
+  await page.evaluate(() => rd.UI.showDialog('homeActivity:prefab/setUI'));
+  await page.click('#settings-toggle');
+}
+async function closeOffline() {
+  await page.click('#close-settings');
+  await page.waitForFunction(() => !cc.game.isPaused());
+  await page.evaluate(() => rd.UI.hideDialog('homeActivity:prefab/setUI'));
+}
 async function invokeHome(method) {
   await page.evaluate(method => {
     const find = node => node.activeInHierarchy && (node.getComponent('HomeUI') || node.children.map(find).find(Boolean));
@@ -51,7 +60,8 @@ const selected = {active:[107,101],passive:[201,202,203,204,205,207]};
   assert.equal(await page.locator('#skills-toggle').isVisible(),false,'skill entry is homepage-only');
   const original = await page.evaluate(() => ({rank:gg.Value.getCount(52),total:gg.Value.getCount(54),coin:gg.Value.getCount(100),aiFood:gg.Game.aiPlayer.service.getCount(101)}));
   assert.equal(original.coin,0,'fresh saves are not automatically filled');
-  await page.click('#settings-toggle');
+  await openOffline();
+  const aiBeforeRefill = await page.evaluate(() => gg.Game.aiPlayer.service.getCount(101));
   await page.click('#fill-resources');
   assert.match(await page.textContent('#resource-status'), /全部 38 种武器/);
   const full = await page.evaluate(() => ({
@@ -62,10 +72,10 @@ const selected = {active:[107,101],passive:[201,202,203,204,205,207]};
   }));
   assert(full.counts.every(n => n === full.max));assert(full.weapons.every(n => n === full.max));
   assert.equal(full.rank,original.rank);assert.equal(full.total,original.total);
-  assert.equal(full.food,full.max);assert.equal(full.aiFood,original.aiFood);
+  assert.equal(full.food,full.max);assert.equal(full.aiFood,aiBeforeRefill);
   await page.click('#fill-resources');
   assert(await page.evaluate(() => gg.App.DbSoldier.getAllWeaponData().every(data => gg.App.DbSoldier.getWeaponCount(data.value) === __offline.sandbox.maxResources)));
-  await page.click('#close-settings');
+  await closeOffline();
   await page.evaluate(() => gg.Game.exitGame(0));await home();
   await page.click('#skills-toggle');
   assert.equal(await page.evaluate(() => cc.game.isPaused()),true);
@@ -139,31 +149,31 @@ const selected = {active:[107,101],passive:[201,202,203,204,205,207]};
   await page.click('#close-skills'); // Unsaved clearing must not alter the actual loadout.
   assert.deepEqual(await page.evaluate(() => __offline.sandbox.getLoadout()),remaining);
 
-  await page.click('#settings-toggle');
+  await openOffline();
   const pending = page.waitForEvent('download');await page.click('#export-save');
   const download = await pending, buffer = await fs.readFile(await download.path()); // JSON only.
   assert.equal(JSON.parse(buffer).game,'xianyu-offline');
-  await page.click('#close-settings');await page.click('#skills-toggle');
+  await closeOffline();await page.click('#skills-toggle');
   await page.click('#clear-skills');await page.click('#save-skills');await page.click('#close-skills');
   await page.evaluate(() => gg.App.DbShopData.resetDailySkill());
   assert.deepEqual(await page.evaluate(() => __offline.sandbox.getLoadout()),{active:[0,0],passive:[0,0,0,0,0,0]});
-  await page.click('#settings-toggle');
+  await openOffline();
   const importLoad = page.waitForEvent('load');
   await page.locator('#import-save').setInputFiles({name:'sandbox.json',mimeType:'application/json',buffer});
   await importLoad;await launchHome();
   assert.deepEqual(await page.evaluate(() => __offline.sandbox.getLoadout()),remaining);
   assert(await page.evaluate(() => gg.App.DbSoldier.getAllWeaponData().every(data => gg.App.DbSoldier.getWeaponCount(data.value)===__offline.sandbox.maxResources)));
-  await page.click('#settings-toggle');await page.click('#cache-offline');
+  await openOffline();await page.click('#cache-offline');
   await page.waitForFunction(() => __offline.cacheReady || !document.getElementById('cache-offline').disabled, null, {timeout:180000});
   assert.equal(await page.evaluate(() => __offline.cacheReady),true);
   await context.setOffline(true);await page.reload();await launchHome();
   assert.deepEqual(await page.evaluate(() => __offline.sandbox.getLoadout()),remaining);
   await page.click('#skills-toggle');await choose(remaining);await page.click('#close-skills');
-  await page.click('#settings-toggle');await page.click('#fill-resources');
+  await openOffline();await page.click('#fill-resources');
   assert.match(await page.textContent('#resource-status'), /并保存到本机/);
-  await page.click('#close-settings');
+  await closeOffline();
   console.log('PASS new controls and saved loadout after complete offline cache and disconnected reload');
-  await page.click('#settings-toggle');const resetLoad = page.waitForEvent('load');await page.click('#reset-save');
+  await openOffline();const resetLoad = page.waitForEvent('load');await page.click('#reset-save');
   await resetLoad;await battle();
   assert.equal(await page.evaluate(() => gg.Value.getCount(100)),0);
   assert.equal(await page.evaluate(() => gg.App.Account.getValueByKey('DbOfflineSkillLoadout',null)),null);

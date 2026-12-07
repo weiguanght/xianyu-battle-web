@@ -180,6 +180,7 @@
       const game = state.cc.game; wasPaused = game.isPaused();
       if (!wasPaused) game.pause();
       dialog.showModal();
+      state.menuUI?.refresh();
     } catch (error) {resourceStatus.textContent = error.message;}
   };
   dialog.addEventListener('close', () => {
@@ -217,10 +218,10 @@
       const show = p.show, disable = p._onDisabled;
       p.show = function(...args) {
         const result = show.apply(this,args); home = this;
-        toggle.hidden = !sandbox.ready || !isHome(); return result;
+        state.menuUI?.setHome(this); return result;
       };
       p._onDisabled = function(...args) {
-        if (home === this) {home = null; toggle.hidden = true; if (dialog.open) dialog.close();}
+        if (home === this) {home = null; state.menuUI?.setHome(null); if (dialog.open) dialog.close();}
         return disable.apply(this,args);
       };
       patched.add(value);

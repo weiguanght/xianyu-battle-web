@@ -5,6 +5,7 @@
   const cacheButton = document.getElementById('cache-offline');
   const ownsKey = key => key.startsWith('offline:model:') || ['isNewUser','loadHome'].includes(key);
   let replacingSave = false;
+  let wasPaused = false;
   function notify(text) {status.textContent = text;}
   function saveNow() {
     if (replacingSave || !window.gg?.App?.Account?.isInit) return;
@@ -13,13 +14,19 @@
     window.__offline.flushSaves?.();
   }
   function open() {
-    window.__offline.cc?.game.pause();
+    if (dialog.open) return;
+    wasPaused = window.__offline.cc?.game.isPaused() ?? false;
+    if (!wasPaused) window.__offline.cc?.game.pause();
     dialog.showModal();
+    window.__offline.menuUI?.refresh();
   }
   function close() {dialog.close();}
   document.getElementById('settings-toggle').onclick = open;
   document.getElementById('close-settings').onclick = close;
-  dialog.addEventListener('close', () => {if (!dialog.open) window.__offline.cc?.game.resume();});
+  dialog.addEventListener('close', () => {
+    if (!dialog.open && !wasPaused) window.__offline.cc?.game.resume();
+    window.__offline.menuUI?.requestRefresh();
+  });
   document.getElementById('export-save').onclick = () => {
     saveNow();
     const entries = {};

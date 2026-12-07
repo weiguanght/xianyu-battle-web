@@ -30,7 +30,7 @@ Object.defineProperties(db, {
   activeSkill:{get:() => data.get(keys.activeSkill) || [0,0,-1,-1,-1,-1]},
   passiveSkill:{get:() => data.get(keys.passiveSkill) || [0,0,0,0,0,0]}
 });
-const state = {ValueType:V,flushSaves() {},cc:{game:{isPaused:() => false,pause() {},resume() {}}}};
+const state = {menuUI:{setHome:ui => {document.getElementById('skills-toggle').hidden = !ui;},refresh() {}},ValueType:V,flushSaves() {},cc:{game:{isPaused:() => false,pause() {},resume() {}}}};
 const window = {__offline:state,gg:{Value:values,App:{Account,DbShopData:db,DbSoldier:{
   getAllWeaponData:() => weapons,getWeaponCount:id => bag[id] || 0,addWeapon:(id,n) => bag[id] = (bag[id] || 0) + n
 }},Game:{_inGame:true,_isInit:true,player:{service:player,bagMgr:{uow:{}}},aiPlayer:{service:ai}}},

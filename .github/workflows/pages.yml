@@ -38,6 +38,9 @@ jobs:
       - name: Test web shell updates and iOS launch metadata
         if: ${{ !contains(github.event.head_commit.message, '[skip tests]') }}
         run: node tests/shell.cjs
+      - name: Test local resource refill and free skill loadouts
+        if: ${{ !contains(github.event.head_commit.message, '[skip tests]') }}
+        run: node tests/sandbox-unit.cjs
       - name: Test shared browser audio transport
         if: ${{ !contains(github.event.head_commit.message, '[skip tests]') }}
         run: node tests/audio.cjs

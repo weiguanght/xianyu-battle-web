@@ -34,6 +34,10 @@ async function layout(page) {
   assert(box);assert(Math.abs(box.y-anchor.bottom-6)<2,'skill button must be directly below original settings icon');
   assert(Math.abs(box.x+box.width/2-anchor.x)<5,'skill button must align with original settings icon');
   assert(box.x>=0 && box.x+box.width<=await page.evaluate(()=>innerWidth));
+  const rank=await page.locator('#rank-toggle').boundingBox();assert(rank);
+  assert(Math.abs(rank.y-box.y-box.height-6)<2,'rank entry follows skill entry');
+  assert(rank.y+rank.height<=await page.evaluate(()=>innerHeight),'rank entry remains in viewport');
+  assert(Math.abs(rank.x-box.x)<2);
 }
 (async()=>{
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
@@ -49,6 +53,7 @@ async function layout(page) {
     await page.waitForFunction(()=>window.__offline?.started&&window.gg?.Game?._isInit,null,{timeout:30000});
     assert.equal(await page.locator('#settings-toggle').isVisible(),false);
     assert.equal(await page.locator('#skills-toggle').isVisible(),false);
+    assert.equal(await page.locator('#rank-toggle').isVisible(),false);
     await page.evaluate(()=>gg.Game.exitGame(0));await component(page,'HomeUI');
     await page.locator('#skills-toggle').waitFor({state:'visible'});await layout(page);
     assert.equal(await page.locator('#quick-controls #skills-toggle').count(),0);
@@ -71,8 +76,12 @@ async function layout(page) {
     assert.equal(await page.locator('#settings-toggle').isVisible(),false);
     await page.click('#skills-toggle');assert.equal(await page.locator('#skills-dialog').isVisible(),true);
     await page.click('#close-skills');await page.locator('#skills-toggle').waitFor({state:'visible'});
+    await page.click('#rank-toggle');assert.equal(await page.locator('#rank-dialog').isVisible(),true);
+    assert.equal(await page.locator('#skills-toggle').isVisible(),false);
+    await page.click('#close-rank');await page.locator('#rank-toggle').waitFor({state:'visible'});
     await page.evaluate(()=>rd.UI.showDialog('homeActivity:prefab/avatarSelectUI'));await component(page,'AvatarSelectUI');
     assert.equal(await page.locator('#skills-toggle').isVisible(),false,'other homepage popups cannot be covered by the skill button');
+    assert.equal(await page.locator('#rank-toggle').isVisible(),false);
     await page.evaluate(()=>rd.UI.hideDialog('homeActivity:prefab/avatarSelectUI'));
     await page.locator('#skills-toggle').waitFor({state:'visible'});
     await page.setViewportSize({width:options.viewport.width+38,height:options.viewport.height+72});
@@ -90,6 +99,7 @@ async function layout(page) {
     });
     await page.waitForFunction(()=>gg.Game._isInit,null,{timeout:30000});
     assert.equal(await page.locator('#settings-toggle').isVisible(),false);assert.equal(await page.locator('#skills-toggle').isVisible(),false);
+    assert.equal(await page.locator('#rank-toggle').isVisible(),false);
     assert.deepEqual(errors,[]);
     console.log(`PASS original settings clicks, nested offline menu, skill alignment/visibility, resize and pause at ${options.viewport.width}px DPR ${options.deviceScaleFactor}`);
     await context.close();

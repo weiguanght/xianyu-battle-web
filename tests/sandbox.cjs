@@ -179,6 +179,7 @@ const selected = {active:[107,101],passive:[201,202,203,204,205,207]};
   assert.equal(await page.evaluate(() => gg.App.Account.getValueByKey('DbOfflineSkillLoadout',null)),null);
   assert(await page.evaluate(() => gg.App.DbSoldier.getAllWeaponData().every(data => gg.App.DbSoldier.getWeaponCount(data.value)===0)));
   console.log('PASS all passive effects, replacing full slots, unsaved cancellation, clearing, export/import and full reset');
+  if(missing.length) console.log('MISSING RESOURCES',missing);
   assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);assert.deepEqual(remote,[]);assert.deepEqual(api,[]);
   await browser.close();browser=null;
 })().catch(async error => {

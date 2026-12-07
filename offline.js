@@ -40,6 +40,7 @@
     state.playSpeed?.patchExport(module, value, exportName);
     state.subgame?.patchExport(module, value, exportName);
     state.sandbox?.patchExport(module, value, exportName);
+    state.rank?.patchExport(module, value, exportName);
     state.menuUI?.patchExport(module, value, exportName);
     if (!value || (typeof value !== "object" && typeof value !== "function")) return value;
     const p = typeof value === "function" ? value.prototype : value;
@@ -76,6 +77,7 @@
           if (V?.[key] != null) gg.Value.update([{valueType:V[key],count:1-gg.Value.getCount(V[key])}]);
         }
         state.sandbox?.initialize();
+        state.rank?.initialize();
       };
       p.useAdFreeTicket = p.useAdFreeTicketOut = function(info, callback) { reward(callback); };
       p.checkPermanentAdFree = function(callback) { if (callback) reward(callback); return true; };

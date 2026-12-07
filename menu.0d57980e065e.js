@@ -5,11 +5,12 @@
   const menu = state.menuUI = {};
   const offlineButton = document.getElementById('settings-toggle');
   const skillButton = document.getElementById('skills-toggle');
+  const rankButton = document.getElementById('rank-toggle');
   const canvas = document.getElementById('GameCanvas');
   const patched = new WeakSet();
   let home, settings, settingAnimation, installed = false, queued = false;
   const visible = node => !!(node?.isValid && node.activeInHierarchy);
-  const modalOpen = () => document.getElementById('settings').open || document.getElementById('skills-dialog').open;
+  const modalOpen = () => ['settings','skills-dialog','rank-dialog'].some(id => document.getElementById(id).open);
   function covered(node) {
     // Only inspect already-registered dialog roots on UI changes. Permanent
     // currency/tab bars belong to the homepage, not a popup covering it.
@@ -42,6 +43,10 @@
     const left = Math.max(4, Math.min(innerWidth - width - 4, (top.x + bottom.x - width) / 2));
     Object.assign(skillButton.style, {left:left + 'px', top:(bottom.y + 6) + 'px', width:width + 'px', height:height + 'px'});
     skillButton.hidden = false;
+    if (state.rank?.ready) {
+      Object.assign(rankButton.style, {left:left + 'px', top:(bottom.y + height + 12) + 'px', width:width + 'px', height:height + 'px'});
+      rankButton.hidden = false;
+    }
   }
   function anchorOffline() {
     const cc = state.cc, cam = camera();
@@ -58,7 +63,7 @@
     offlineButton.hidden = false;
   }
   menu.refresh = () => {
-    offlineButton.hidden = true; skillButton.hidden = true;
+    offlineButton.hidden = true; skillButton.hidden = true; rankButton.hidden = true;
     if (!state.cc || !canvas.width || !canvas.height || modalOpen()) return;
     if (visible(settings?.node)) {
       if (!settingAnimation?.isPlaying && !covered(settings.node)) anchorOffline();
@@ -79,10 +84,13 @@
     // Cocos Widgets apply their final layout during a frame, after resize.
     state.cc?.director.once(state.cc.Director.EVENT_AFTER_DRAW, () => {queued = false; menu.refresh();});
   };
-  menu.setHome = ui => {home = ui; menu.requestRefresh();};
+  // Modal dialogs may be open while editing; they do not change which native
+  // page is underneath. Registered Cocos popups and battle transitions do.
+  menu.isHome = () => visible(home?.node) && !!home._subPrefab && !covered(home.node) && !window.gg?.Game?._inGame;
+  menu.setHome = ui => {home = ui; if (!ui) state.rank?.close(); menu.requestRefresh();};
   for (const type of ['resize','orientationchange']) window.addEventListener(type, menu.requestRefresh);
   for (const type of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(type, menu.requestRefresh);
-  for (const id of ['settings','skills-dialog']) document.getElementById(id).addEventListener('close', menu.requestRefresh);
+  for (const id of ['settings','skills-dialog','rank-dialog']) document.getElementById(id).addEventListener('close', menu.requestRefresh);
   menu.patchExport = (module, value, key) => {
     // This build exports an abstract UIManager class plus the actual concrete
     // singleton as default. Its menu methods live on the singleton, not the

@@ -8,6 +8,7 @@ let browser, page;
 async function battle() {
   await page.waitForFunction(() => window.__offline?.started && window.gg?.Game?._isInit && gg.Game._inGame
     && gg.Game.player?.bagMgr?.pendingGrids?.every(grid => grid.bindColumn?.node?.activeInHierarchy), null, {timeout:30000});
+  await page.waitForTimeout(600); // Let original HomeUI transitions finish before synthetic API exits.
 }
 async function home() {
   await page.waitForFunction(() => window.__offline?.started && !document.getElementById('skills-toggle').hidden, null, {timeout:30000});
@@ -124,6 +125,10 @@ const selected = {active:[107,101],passive:[201,202,203,204,205,207]};
     return {result,hpBefore:hp,hpAfter:p.curHP,atkBefore:atk,atkAfter:p.service.getCount(5308)};
   });
   assert.equal(used.result,true);assert(used.hpAfter<used.hpBefore);assert.equal(used.atkAfter-used.atkBefore,100);
+  // tryUseSkill starts a lazy original audio request. Unlike a real settings
+  // exit, the direct API below can unload its Bundle in the very next task.
+  // Await loaded metadata, not media contents, before that artificial exit.
+  await page.waitForFunction(() => !!rd.Audio._currentAudio?._clipDict['gameSkill:sound/' + gg.App.DbShopData.getSkillData(107).releaseSound]);
   assert.match(await page.evaluate(() => {
     try {__offline.sandbox.saveLoadout({active:[0,0],passive:[0,0,0,0,0,0]});} catch (e) {return e.message;}
   }), /返回首页/);

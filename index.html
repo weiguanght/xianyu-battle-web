@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="咸鱼要战斗">
-  <meta name="game-build" content="048cc46c4827">
+  <meta name="game-build" content="f054bf76d515">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'">
   <title>咸鱼要战斗 · 单机版</title>
   <link rel="icon" href="data:,">
   <link rel="manifest" href="manifest.7fe8371ec251.webmanifest">
-  <link rel="stylesheet" href="style.0d2a48787c2e.css">
+  <link rel="stylesheet" href="style.1b2e8a20a712.css">
 </head>
 <body>
   <div id="GameDiv"><div id="Cocos3dGameContainer"><canvas id="GameCanvas" tabindex="0"></canvas></div></div>
@@ -31,8 +31,21 @@
   <button id="skills-toggle" type="button" data-game-menu="HomeUI" aria-label="锦囊妙计：免费自选主动和被动技能" hidden>锦囊妙计</button>
   <button id="rank-toggle" type="button" data-game-menu="HomeUI" aria-label="选择主玩法段位" hidden>选择段位</button>
   <button id="update-game" hidden>新版本已就绪 · 保存并刷新</button>
-  <dialog id="settings"><h2>单机设置</h2><p>无广告 · 无登录 · 存档仅保存在本机</p><p>页面版本：048cc46c4827</p>
+  <dialog id="settings"><h2>单机设置</h2><p>无广告 · 无登录 · 存档仅保存在本机</p><p>页面版本：f054bf76d515</p>
     <section aria-label="单机资源"><button id="fill-resources" type="button" disabled>一键刷满全部资源</button><p>金币、体力、民币、钻石、包子、免广告券及礼盒、解锁卡和全部武器补至 999,999,999；不修改段位、关卡和战绩。建议先导出存档。</p><p id="resource-status" role="status" aria-live="polite">游戏加载完成后可使用</p></section>
+    <form id="cheats-form" aria-label="主玩法作弊开关">
+      <fieldset id="cheats-fields" disabled>
+        <legend>主玩法作弊开关 · 仅我方</legend>
+        <label class="cheat-option"><input id="cheat-full-grid" type="checkbox">每次开局将格子扩到最大（7 × 4，无障碍）</label>
+        <label class="cheat-option"><input id="cheat-heroes-only" type="checkbox">招兵只出完整武将（无需拼字）</label>
+        <label class="cheat-option"><input id="cheat-custom-level" type="checkbox">自定义招兵等级</label>
+        <label for="cheat-recruit-level">招兵等级（1–5 级）</label>
+        <input id="cheat-recruit-level" type="number" min="1" max="5" step="1" value="1" required disabled>
+      </fieldset>
+      <p>三个开关独立生效，默认关闭。招兵等级适用于普通兵、武将字块和完整武将；不改变地块、道具、对方配置、招兵费用及原武将存活上限。</p>
+      <p id="cheats-status" role="status" aria-live="polite">游戏加载完成后可使用</p>
+      <button id="save-cheats" type="submit" disabled>保存作弊开关（下场生效）</button>
+    </form>
     <button id="fullscreen-toggle">进入全屏</button><p id="fullscreen-status">首次触摸并松开游戏区域后尝试全屏</p><p id="ios-install-help" hidden>iPhone / iPad：先导出存档，再打开下方专用安装页，在安装页点「分享」→「添加到主屏幕」；若有「作为 Web App 打开」，请开启。然后从新图标启动。主屏幕应用和浏览器的存档不保证共用，必要时手动导入；不要清除网站数据。</p><a id="fullscreen-install" class="button" href="install.html" hidden>打开 iOS 主屏幕安装页</a><details><summary>启动信息（文本）</summary><pre id="launch-info"></pre></details><p id="cache-status">首次使用需加载本地资源</p><button id="cache-offline">缓存全部资源，供断网游玩</button><button id="export-save">导出存档</button><label class="button">导入存档<input type="file" id="import-save" accept="application/json,.json" hidden></label><button id="reset-save">清空本机存档</button><button id="close-settings">返回设置菜单</button></dialog>
   <dialog id="skills-dialog" aria-labelledby="skills-title">
     <h2 id="skills-title">锦囊妙计</h2>
@@ -71,13 +84,14 @@
   <script src="helpers.0cf1b6045d45.js"></script>
   <script src="src/polyfills.bundle.43263.js"></script>
   <script src="src/system.bundle.f45da.js"></script>
-  <script src="offline.0152a58e5e00.js"></script>
+  <script src="offline.cc9b173506df.js"></script>
   <script src="speed.7f88e816876e.js"></script>
   <script src="subgame.c1a283c2a6e0.js"></script>
   <script src="sandbox.875b161de3fd.js"></script>
   <script src="rank.a8664110cf84.js"></script>
+  <script src="cheats.a46adc5d3a39.js"></script>
   <script src="menu.0d57980e065e.js"></script>
   <script src="bootstrap.db6606bf008a.js"></script>
-  <script src="controls.a99aceb1924b.js"></script>
+  <script src="controls.75bd530b27e7.js"></script>
 </body>
 </html>

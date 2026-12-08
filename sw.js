@@ -1,8 +1,8 @@
 /* Only static, same-origin files; no API and no remote media. */
-const CACHE = 'xianyu-offline-048cc46c4827';
+const CACHE = 'xianyu-offline-f054bf76d515';
 const BASE = new URL('./', self.location.href);
 const marker = new URL('__offline_complete__', BASE).href;
-const shell = ['index.html','install.html','install.js','manifest.webmanifest','style.css','cjs.js','helpers.js','platform.js','audio.js','offline.js','speed.js','subgame.js','sandbox.js','rank.js','menu.js','bootstrap.js','controls.js','precache.json'].concat(["audio.f4e4af26f31b.js", "bootstrap.db6606bf008a.js", "cjs.a80f821646ee.js", "controls.a99aceb1924b.js", "helpers.0cf1b6045d45.js", "install.bd9274166c69.js", "manifest.7fe8371ec251.webmanifest", "menu.0d57980e065e.js", "offline.0152a58e5e00.js", "platform.fd127bcb5067.js", "rank.a8664110cf84.js", "sandbox.875b161de3fd.js", "speed.7f88e816876e.js", "style.0d2a48787c2e.css", "subgame.c1a283c2a6e0.js"]);
+const shell = ['index.html','install.html','install.js','manifest.webmanifest','style.css','cjs.js','helpers.js','platform.js','audio.js','offline.js','speed.js','subgame.js','sandbox.js','rank.js','cheats.js','menu.js','bootstrap.js','controls.js','precache.json'].concat(["audio.f4e4af26f31b.js", "bootstrap.db6606bf008a.js", "cheats.a46adc5d3a39.js", "cjs.a80f821646ee.js", "controls.75bd530b27e7.js", "helpers.0cf1b6045d45.js", "install.bd9274166c69.js", "manifest.7fe8371ec251.webmanifest", "menu.0d57980e065e.js", "offline.cc9b173506df.js", "platform.fd127bcb5067.js", "rank.a8664110cf84.js", "sandbox.875b161de3fd.js", "speed.7f88e816876e.js", "style.1b2e8a20a712.css", "subgame.c1a283c2a6e0.js"]);
 let filling;
 async function fetchWithRetry(url, options) {
   for (let attempt = 0; ; attempt++) {

@@ -46,7 +46,7 @@ jobs:
       - name: Test native menu entry layout and visibility
         if: ${{ !contains(github.event.head_commit.message, '[skip tests]') }}
         run: node tests/menu-unit.cjs
-      - name: Test selectable ranks and tutorial configuration boundaries
+      - name: Test player/opponent ranks, original random matching and tutorial boundaries
         if: ${{ !contains(github.event.head_commit.message, '[skip tests]') }}
         run: node tests/rank-unit.cjs
       - name: Test shared browser audio transport

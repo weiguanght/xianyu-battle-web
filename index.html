@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="咸鱼要战斗">
-  <meta name="game-build" content="2720c4308b5c">
+  <meta name="game-build" content="048cc46c4827">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'">
   <title>咸鱼要战斗 · 单机版</title>
   <link rel="icon" href="data:,">
   <link rel="manifest" href="manifest.7fe8371ec251.webmanifest">
-  <link rel="stylesheet" href="style.c3dc3ae65e6e.css">
+  <link rel="stylesheet" href="style.0d2a48787c2e.css">
 </head>
 <body>
   <div id="GameDiv"><div id="Cocos3dGameContainer"><canvas id="GameCanvas" tabindex="0"></canvas></div></div>
@@ -31,7 +31,7 @@
   <button id="skills-toggle" type="button" data-game-menu="HomeUI" aria-label="锦囊妙计：免费自选主动和被动技能" hidden>锦囊妙计</button>
   <button id="rank-toggle" type="button" data-game-menu="HomeUI" aria-label="选择主玩法段位" hidden>选择段位</button>
   <button id="update-game" hidden>新版本已就绪 · 保存并刷新</button>
-  <dialog id="settings"><h2>单机设置</h2><p>无广告 · 无登录 · 存档仅保存在本机</p><p>页面版本：2720c4308b5c</p>
+  <dialog id="settings"><h2>单机设置</h2><p>无广告 · 无登录 · 存档仅保存在本机</p><p>页面版本：048cc46c4827</p>
     <section aria-label="单机资源"><button id="fill-resources" type="button" disabled>一键刷满全部资源</button><p>金币、体力、民币、钻石、包子、免广告券及礼盒、解锁卡和全部武器补至 999,999,999；不修改段位、关卡和战绩。建议先导出存档。</p><p id="resource-status" role="status" aria-live="polite">游戏加载完成后可使用</p></section>
     <button id="fullscreen-toggle">进入全屏</button><p id="fullscreen-status">首次触摸并松开游戏区域后尝试全屏</p><p id="ios-install-help" hidden>iPhone / iPad：先导出存档，再打开下方专用安装页，在安装页点「分享」→「添加到主屏幕」；若有「作为 Web App 打开」，请开启。然后从新图标启动。主屏幕应用和浏览器的存档不保证共用，必要时手动导入；不要清除网站数据。</p><a id="fullscreen-install" class="button" href="install.html" hidden>打开 iOS 主屏幕安装页</a><details><summary>启动信息（文本）</summary><pre id="launch-info"></pre></details><p id="cache-status">首次使用需加载本地资源</p><button id="cache-offline">缓存全部资源，供断网游玩</button><button id="export-save">导出存档</button><label class="button">导入存档<input type="file" id="import-save" accept="application/json,.json" hidden></label><button id="reset-save">清空本机存档</button><button id="close-settings">返回设置菜单</button></dialog>
   <dialog id="skills-dialog" aria-labelledby="skills-title">
@@ -50,14 +50,18 @@
   <dialog id="rank-dialog" aria-labelledby="rank-title">
     <h2 id="rank-title">选择段位</h2>
     <p id="rank-current"></p>
-    <p>18 个段位自由选择，无需解锁。切换段位后星数归零；选择当前段位保留星数。下场主玩法按该段位的地图、时长和原 AI 匹配规则开始，之后仍正常升降星，不锁定段位。</p>
+    <p id="opponent-rank-current"></p>
+    <p>我方、对方均可自选 18 个段位，无需解锁。我方换段时星数归零；选择当前段位保留星数，之后仍正常升降星。对方可保持原随机匹配，也可固定段位，持续到再次修改。</p>
     <p>不修改胜负战绩、历史最高纪录、资源或技能。手动选择后首次主玩法也使用段位配置，不再强制新手地图和时长。</p>
     <form id="rank-form">
-      <label for="rank-select">主玩法段位</label>
+      <label for="rank-select">我方段位</label>
       <select id="rank-select" aria-describedby="rank-description" required></select>
       <p id="rank-description"></p>
+      <label for="opponent-rank-select">对方段位</label>
+      <select id="opponent-rank-select" aria-describedby="opponent-rank-description" required></select>
+      <p id="opponent-rank-description"></p>
       <p id="rank-status" role="status" aria-live="polite"></p>
-      <button id="save-rank" type="submit">确认段位并保存</button>
+      <button id="save-rank" type="submit">保存双方段位设置</button>
       <button id="close-rank" type="button">取消 / 返回首页</button>
     </form>
   </dialog>
@@ -71,7 +75,7 @@
   <script src="speed.7f88e816876e.js"></script>
   <script src="subgame.c1a283c2a6e0.js"></script>
   <script src="sandbox.875b161de3fd.js"></script>
-  <script src="rank.84089bf787a9.js"></script>
+  <script src="rank.a8664110cf84.js"></script>
   <script src="menu.0d57980e065e.js"></script>
   <script src="bootstrap.db6606bf008a.js"></script>
   <script src="controls.a99aceb1924b.js"></script>

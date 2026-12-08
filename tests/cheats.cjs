@@ -3,8 +3,8 @@
 const assert = require('node:assert/strict'), fs = require('node:fs/promises');
 const {chromium} = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const base = process.env.GAME_URL || 'http://localhost:8765/';
-const defaults = {fullGrid:false,heroesOnly:false,customLevel:false,recruitLevel:1};
-const all = {fullGrid:true,heroesOnly:true,customLevel:true,recruitLevel:5};
+const defaults = {customGrid:false,gridCount:28,heroesOnly:false,recruitMode:'hero',customLevel:false,recruitLevel:1};
+const all = {...defaults,customGrid:true,heroesOnly:true,customLevel:true,recruitLevel:5};
 let browser,page,cdp;
 async function battle() {
   await page.waitForFunction(()=>window.__offline?.started && window.gg?.Game?._isInit && gg.Game._inGame
@@ -36,7 +36,9 @@ async function closeSettings() {
 }
 async function settings(value) {
   await openSettings();
-  for(const [key,id] of [['fullGrid','cheat-full-grid'],['heroesOnly','cheat-heroes-only'],['customLevel','cheat-custom-level']]) await page.locator('#'+id).setChecked(value[key]);
+  for(const [key,id] of [['customGrid','cheat-custom-grid'],['heroesOnly','cheat-heroes-only'],['customLevel','cheat-custom-level']]) await page.locator('#'+id).setChecked(value[key]);
+  if(value.customGrid) await page.fill('#cheat-grid-count',String(value.gridCount));
+  if(value.heroesOnly) await page.selectOption('#cheat-recruit-mode',value.recruitMode);
   if(value.customLevel) await page.fill('#cheat-recruit-level',String(value.recruitLevel));
   await page.click('#save-cheats');assert.match(await page.textContent('#cheats-status'),/已保存/);
   await closeSettings();
@@ -71,23 +73,23 @@ async function drag(index,key,fromKey) {
   assert.equal(await page.evaluate(key=>gg.Game.player.bagMgr.gridMap.get(key).bindColumn?.data.value,key),pos.id,'real touch must deploy the complete hero');
   return pos.id;
 }
-async function deploy(lv) {
+async function deploy(lv,key='2_0',moveKey='3_0') {
   await page.evaluate(()=>{
     const col=gg.Game.player.bagMgr.pendingGrids[0].bindColumn, original=col.battleColumn._defaultCreateTrigger;
     window.__heroTriggerColumn=col.battleColumn;window.__heroTriggerOriginal=original;
     window.__heroTriggers=0;col.battleColumn._defaultCreateTrigger=function(...args){__heroTriggers++;return original.apply(this,args);};
   });
-  const id=await drag(0,'2_0');
+  const id=await drag(0,key);
   await page.waitForFunction(id=>[...gg.Game.player.soldierMgr._spawnedSoldiers].some(n=>n.getComponent('SoldierBase')?._initData.id===id),id,{timeout:20000});
   const data=await page.evaluate(({id,key})=>{
     const d=gg.Game.player.bagMgr.gridMap.get(key).bindColumn.data;
     const s=[...gg.Game.player.soldierMgr._spawnedSoldiers].map(n=>n.getComponent('SoldierBase')).find(s=>s?._initData.id===id);
     return {id:s._initData.id,lv:s._initData.lv,atk:s._initData.atk,columnAtk:d.atk,maxHp:s.maxHp,
       configuredHp:d.table.compose[d.lv-1].hp,exp:d.exp,unlocked:gg.Game.player.soldierMgr._compHeroSet.has(id),triggers:__heroTriggers};
-  },{id,key:'2_0'});
+  },{id,key});
   assert.equal(data.id,id);assert.equal(data.lv,lv);assert.equal(data.atk,data.columnAtk);
   assert.equal(data.maxHp,data.configuredHp);assert(data.maxHp>0&&data.atk>0);assert.equal(data.unlocked,true);assert.equal(data.triggers,1);
-  await drag(0,'3_0','2_0');assert.equal(await page.evaluate(()=>__heroTriggers),1,'moving the hero does not repeat the initial spawn');
+  if(moveKey) await drag(0,moveKey,key);assert.equal(await page.evaluate(()=>__heroTriggers),1,'moving the hero does not repeat the initial spawn');
   await page.evaluate(()=>{__heroTriggerColumn._defaultCreateTrigger=__heroTriggerOriginal;delete window.__heroTriggerColumn;delete window.__heroTriggerOriginal;});
   return data;
 }
@@ -104,8 +106,10 @@ async function deploy(lv) {
   await page.goto(base);await battle();assert.deepEqual(await page.evaluate(()=>__offline.cheats.getSettings()),defaults);
   const tutorial=await numeric();assert.equal(tutorial.player.open,5);assert.equal(tutorial.ai.open,5);
   await exit();await openSettings();
-  assert.equal(await page.locator('#cheat-full-grid').isChecked(),false);assert.equal(await page.locator('#cheat-recruit-level').isDisabled(),true);
-  await page.check('#cheat-full-grid');await page.check('#cheat-heroes-only');await page.check('#cheat-custom-level');await page.fill('#cheat-recruit-level','5');
+  assert.equal(await page.locator('#cheat-custom-grid').isChecked(),false);assert.equal(await page.locator('#cheat-recruit-level').isDisabled(),true);
+  assert.equal(await page.locator('#cheat-grid-count').isDisabled(),true);assert.equal(await page.locator('#cheat-recruit-mode').isDisabled(),true);
+  await page.check('#cheat-custom-grid');await page.check('#cheat-heroes-only');await page.check('#cheat-custom-level');await page.fill('#cheat-recruit-level','5');
+  await page.fill('#cheat-grid-count','8');await page.selectOption('#cheat-recruit-mode','singleHero');
   await closeSettings();assert.deepEqual(await page.evaluate(()=>__offline.cheats.getSettings()),defaults,'cancel retains settings');
   const before=await page.evaluate(()=>({values:[52,53,54,55,56,57,70,71,100,101,102,103,104,105,106].map(id=>gg.Value.getCount(id)),skills:__offline.sandbox.getLoadout()}));
   await settings(all);
@@ -130,9 +134,20 @@ async function deploy(lv) {
   assert(restored.columns.every(d=>d.type===1&&d.lv===1));await exit();
   // High-rank map has original obstacles; establish its baseline with no cheats.
   await page.evaluate(()=>__offline.rank.saveMatchSettings({playerRank:14,opponentRank:18}));await start();const baseline=await numeric();await exit();
-  await settings({...defaults,fullGrid:true});await start();const gridOnly=await numeric();
+  await settings({...defaults,customGrid:true});await start();const gridOnly=await numeric();
   assert.equal(gridOnly.player.open,28);assert.equal(gridOnly.player.obstacles,0);assert.deepEqual(gridOnly.ai,baseline.ai);
   assert(gridOnly.columns.some(d=>d.type!==3));await exit();
+  // This test deliberately starts more rounds than a fresh save's energy can
+  // fund. Top up only test-context energy; retain the original start cost.
+  await page.evaluate(()=>gg.Value.update([{valueType:104,count:100}]));
+  for(const count of [1,2,7,8,14,27]) {
+    const selected={...all,gridCount:count};await settings(selected);await start();const n=await numeric();
+    assert.equal(n.player.open,count);assert.equal(n.player.keys.length,count);assert.equal(n.player.locked,28-count);assert.equal(n.player.obstacles,0);
+    assert(n.player.keys.includes('3_0'));assert.deepEqual(n.ai,baseline.ai);
+    if(count===1) console.log('PASS one-cell entrance still supports original full-hero combat',await deploy(5,'3_0',null));
+    await exit();
+  }
+  console.log('PASS exact 1/2/7/8/14/27/28-cell opening sizes and original AI map/obstacles');
   for(const lv of [1,3,5]) {
     await settings({...defaults,customLevel:true,recruitLevel:lv});await start();
     const n=await refresh([[11,2],[201,2],[301,2],[501,2],[502,2]]);
@@ -145,21 +160,48 @@ async function deploy(lv) {
     const n=await numeric();assert.deepEqual(n.player,baseline.player);assert.deepEqual(n.ai,baseline.ai);assert(n.columns.every(d=>d.type===3&&d.lv===lv));
     console.log(`PASS complete hero level-${lv} touch deployment and original combat stats`,await deploy(lv));await exit();
   }
-  await settings(all);
-  await page.reload();await loaded();assert.deepEqual(await page.evaluate(()=>__offline.cheats.getSettings()),all);
+  // Only letters are recruited in single-character mode. Place a known pair
+  // horizontally using real touch; the ORIGINAL spelling logic creates a hero.
+  const letters={...all,gridCount:9,recruitMode:'singleHero',recruitLevel:3};
+  await settings(letters);await start();const letterStart=await numeric();assert.equal(letterStart.player.open,9);
+  assert(letterStart.columns.every(d=>d.type===2&&d.lv===3&&d.exp===20));assert.deepEqual(letterStart.ai,baseline.ai);
+  await page.waitForFunction(()=>!gg.Game.player.bagMgr._isShopRefreshing);
+  await page.evaluate(()=>{const original=Math.random;Math.random=()=>0;try {gg.Game.player.bagMgr.refreshBagShop();} finally {Math.random=original;}});
+  await page.waitForTimeout(1300);assert.deepEqual((await numeric()).rows,[[202,3],[203,3],[204,3],[205,3],[206,3]]);
+  await drag(1,'2_0');assert.equal(await page.evaluate(()=>gg.Game.player.soldierMgr._compHeroSet.size),0,'single letter must not unlock or spawn a complete hero');
+  await drag(2,'3_0');
+  await page.waitForFunction(()=>[...gg.Game.player.soldierMgr._spawnedSoldiers].some(n=>n.getComponent('SoldierBase')?._initData.id===302),null,{timeout:20000});
+  const composed=await page.evaluate(()=>{
+    const d=gg.Game.player.bagMgr.gridMap.get('2_0').bindColumn.data.linkColumn.data;
+    const s=[...gg.Game.player.soldierMgr._spawnedSoldiers].map(n=>n.getComponent('SoldierBase')).find(s=>s?._initData.id===302);
+    return {id:d.value,lv:d.lv,exp:d.exp,group:d.heroGroup.size,unitLv:s._initData.lv,atk:s._initData.atk,columnAtk:d.atk,hp:s.maxHp,configuredHp:d.table.compose[d.lv-1].hp};
+  });
+  assert.equal(composed.id,302);assert.equal(composed.lv,3);assert.equal(composed.exp,40);assert.equal(composed.group,2);
+  assert.equal(composed.unitLv,3);assert.equal(composed.atk,composed.columnAtk);assert.equal(composed.hp,composed.configuredHp);
+  // Changes made during a round do not alter its count or recruitment mode.
+  await settings(all);const unchanged=await refresh();assert.equal(unchanged.player.open,9);assert(unchanged.columns.every(d=>d.type===2&&d.lv===3));
+  await exit();await start();assert.equal((await numeric()).player.open,28);assert((await numeric()).columns.every(d=>d.type===3&&d.lv===5));await exit();
+  console.log('PASS only-single-letter recruitment, original touch spelling/combat, and mode/count changes delayed to next round');
+  await page.evaluate(()=>{
+    gg.App.Account.saveValueByKey('DbOfflineGameplayCheats',{fullGrid:true,heroesOnly:true,customLevel:true,recruitLevel:5});
+    gg.App.Account.Save();__offline.flushSaves();
+  });
+  await page.reload();await loaded();assert.deepEqual(await page.evaluate(()=>__offline.cheats.getSettings()),all,'old saves retain maximum count and complete-hero mode');
+  const saved={...all,gridCount:12,recruitMode:'singleHero',recruitLevel:3};
+  await settings(saved);await page.reload();await loaded();assert.deepEqual(await page.evaluate(()=>__offline.cheats.getSettings()),saved);
   await openSettings();const download=page.waitForEvent('download');await page.click('#export-save');const buffer=await fs.readFile(await (await download).path());
   assert.equal(JSON.parse(buffer).game,'xianyu-offline');await closeSettings();await settings(defaults);await openSettings();
   const imported=page.waitForEvent('load');await page.locator('#import-save').setInputFiles({name:'save.json',mimeType:'application/json',buffer});await imported;await loaded();
-  assert.deepEqual(await page.evaluate(()=>__offline.cheats.getSettings()),all);
+  assert.deepEqual(await page.evaluate(()=>__offline.cheats.getSettings()),saved);
   await openSettings();await page.click('#cache-offline');await page.waitForFunction(()=>__offline.cacheReady||!document.getElementById('cache-offline').disabled,null,{timeout:180000});
   assert.equal(await page.evaluate(()=>__offline.cacheReady),true);await closeSettings();
-  await context.setOffline(true);await page.reload();await loaded();assert.deepEqual(await page.evaluate(()=>__offline.cheats.getSettings()),all);
-  await start();assert((await numeric()).columns.every(d=>d.type===3&&d.lv===5));assert.equal((await numeric()).player.open,28);await exit();
+  await context.setOffline(true);await page.reload();await loaded();assert.deepEqual(await page.evaluate(()=>__offline.cheats.getSettings()),saved);
+  await start();assert((await numeric()).columns.every(d=>d.type===2&&d.lv===3));assert.equal((await numeric()).player.open,12);await exit();
   await openSettings();const reset=page.waitForEvent('load');await page.click('#reset-save');await reset;await battle();
   assert.deepEqual(await page.evaluate(()=>__offline.cheats.getSettings()),defaults);assert.deepEqual((await numeric()).player,tutorial.player);
   assert((await numeric()).columns.every(d=>d.type===1&&d.lv===1));
   assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);assert.deepEqual(remote,[]);assert.deepEqual(api,[]);
-  console.log('PASS independent map/recruit/level switches, original AI obstacles, reload/export/import, full offline play and reset with no HTTP/runtime errors');
+  console.log('PASS custom count and recruit mode, old-save migration, reload/export/import, full offline play and reset with no HTTP/runtime errors');
   await browser.close();browser=null;
 })().catch(async error=>{
   console.error(error);if(page) console.log('FAILURE STATE',await page.evaluate(()=>({s:window.__offline?.cheats?.ready?__offline.cheats.getSettings():null,

@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="咸鱼要战斗">
-  <meta name="game-build" content="f054bf76d515">
+  <meta name="game-build" content="844a273a09f8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'">
   <title>咸鱼要战斗 · 单机版</title>
   <link rel="icon" href="data:,">
   <link rel="manifest" href="manifest.7fe8371ec251.webmanifest">
-  <link rel="stylesheet" href="style.1b2e8a20a712.css">
+  <link rel="stylesheet" href="style.791097cb13c5.css">
 </head>
 <body>
   <div id="GameDiv"><div id="Cocos3dGameContainer"><canvas id="GameCanvas" tabindex="0"></canvas></div></div>
@@ -31,13 +31,21 @@
   <button id="skills-toggle" type="button" data-game-menu="HomeUI" aria-label="锦囊妙计：免费自选主动和被动技能" hidden>锦囊妙计</button>
   <button id="rank-toggle" type="button" data-game-menu="HomeUI" aria-label="选择主玩法段位" hidden>选择段位</button>
   <button id="update-game" hidden>新版本已就绪 · 保存并刷新</button>
-  <dialog id="settings"><h2>单机设置</h2><p>无广告 · 无登录 · 存档仅保存在本机</p><p>页面版本：f054bf76d515</p>
+  <dialog id="settings"><h2>单机设置</h2><p>无广告 · 无登录 · 存档仅保存在本机</p><p>页面版本：844a273a09f8</p>
     <section aria-label="单机资源"><button id="fill-resources" type="button" disabled>一键刷满全部资源</button><p>金币、体力、民币、钻石、包子、免广告券及礼盒、解锁卡和全部武器补至 999,999,999；不修改段位、关卡和战绩。建议先导出存档。</p><p id="resource-status" role="status" aria-live="polite">游戏加载完成后可使用</p></section>
     <form id="cheats-form" aria-label="主玩法作弊开关">
       <fieldset id="cheats-fields" disabled>
         <legend>主玩法作弊开关 · 仅我方</legend>
-        <label class="cheat-option"><input id="cheat-full-grid" type="checkbox">每次开局将格子扩到最大（7 × 4，无障碍）</label>
-        <label class="cheat-option"><input id="cheat-heroes-only" type="checkbox">招兵只出完整武将（无需拼字）</label>
+        <label class="cheat-option"><input id="cheat-custom-grid" type="checkbox">自定义每次开局的格子数</label>
+        <label for="cheat-grid-count">开局开放格子数（1–28 格）</label>
+        <input id="cheat-grid-count" type="number" min="1" max="28" step="1" value="28" required disabled>
+        <p>从底部中间向两侧、上方连续开放，不设初始障碍；剩余格子仍可按原规则扩张。不勾选时使用原段位地图。</p>
+        <label class="cheat-option"><input id="cheat-heroes-only" type="checkbox">招兵只出武将 / 单字</label>
+        <label for="cheat-recruit-mode">武将招兵形态</label>
+        <select id="cheat-recruit-mode" required disabled>
+          <option value="hero">完整武将（直接部署，无需拼字）</option>
+          <option value="singleHero">单字字块（沿用原拼字合成规则）</option>
+        </select>
         <label class="cheat-option"><input id="cheat-custom-level" type="checkbox">自定义招兵等级</label>
         <label for="cheat-recruit-level">招兵等级（1–5 级）</label>
         <input id="cheat-recruit-level" type="number" min="1" max="5" step="1" value="1" required disabled>
@@ -89,7 +97,7 @@
   <script src="subgame.c1a283c2a6e0.js"></script>
   <script src="sandbox.875b161de3fd.js"></script>
   <script src="rank.a8664110cf84.js"></script>
-  <script src="cheats.a46adc5d3a39.js"></script>
+  <script src="cheats.f65a24d5ca8c.js"></script>
   <script src="menu.0d57980e065e.js"></script>
   <script src="bootstrap.db6606bf008a.js"></script>
   <script src="controls.75bd530b27e7.js"></script>

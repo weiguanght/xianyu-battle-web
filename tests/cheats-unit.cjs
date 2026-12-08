@@ -7,7 +7,7 @@ const tables = JSON.parse(fs.readFileSync(path.join(root,deployed?'assets/config
 const T = {soldier:1,singleHero:2,hero:3,block:4,prop:5};
 const heroes = Object.values(tables).filter(d=>d.type===T.hero);
 assert.equal(heroes.length,13);assert(heroes.every(d=>d.compose.length===5));
-const defaultSettings = {fullGrid:false,heroesOnly:false,customLevel:false,recruitLevel:1};
+const defaultSettings = {customGrid:false,gridCount:28,heroesOnly:false,recruitMode:'hero',customLevel:false,recruitLevel:1};
 const key = 'DbOfflineGameplayCheats', account = new Map(), elements = {};
 const clone = x=>JSON.parse(JSON.stringify(x));
 let saveCount=0, flushCount=0, triggerCount=0, unlockCount=0;
@@ -51,21 +51,23 @@ patch('PlayerBagMgr',PlayerBagMgr);patch('PlayerBagMgr',PlayerBagMgr);patch('Bag
 assert.throws(()=>cheats.getSettings(),/加载/);assert.throws(()=>cheats.saveSettings(defaultSettings),/加载/);
 cheats.initialize();assert.equal(account.size,0,'old saves must not be rewritten');
 assert.deepEqual(clone(cheats.getSettings()),defaultSettings);
-const all={fullGrid:true,heroesOnly:true,customLevel:true,recruitLevel:5};
+const all={...defaultSettings,customGrid:true,heroesOnly:true,customLevel:true,recruitLevel:5};
 const tableBefore=JSON.stringify(tables),configBefore=JSON.stringify(config);
-for (const bad of [null,[],{}, {...all,fullGrid:1},{...all,heroesOnly:'true'},
-  ...[0,6,-1,2.5,'5',NaN,Infinity,null].map(recruitLevel=>({...all,recruitLevel}))]) {
+for (const bad of [null,[],{}, {...all,customGrid:1},{...all,heroesOnly:'true'},
+  ...[0,6,-1,2.5,'5',NaN,Infinity,null].map(recruitLevel=>({...all,recruitLevel})),
+  ...[0,29,-1,1.5,'28',NaN,Infinity,null,undefined].map(gridCount=>({...all,gridCount})),
+  ...['soldier',3,'',null,undefined].map(recruitMode=>({...all,recruitMode}))]) {
   assert.throws(()=>cheats.saveSettings(bad));assert.equal(account.size,0);assert.equal(saveCount,0);
   account.set(key,bad);assert.deepEqual(clone(cheats.getSettings()),defaultSettings,'malformed imports fail closed');account.clear();
 }
 const uow=()=>({isPlayer:true,soldierMgr:{unLockSolider(id,weapon) {assert(tables[id]);assert.equal(weapon,tables[id].defaultWeaponID);unlockCount++;}}});
 function preload(bag,player=true) {const unit=uow();unit.isPlayer=player;unit.bagMgr=bag;assert.equal(bag.preload(unit),'preloaded');return unit;}
 for(let bits=0;bits<8;bits++) {
-  const settings={fullGrid:!!(bits&1),heroesOnly:!!(bits&2),customLevel:!!(bits&4),recruitLevel:3};
+  const settings={...defaultSettings,customGrid:!!(bits&1),heroesOnly:!!(bits&2),customLevel:!!(bits&4),recruitLevel:3};
   cheats.saveSettings(settings);
   const bag=new PlayerBagMgr(),unit=preload(bag);
-  assert.equal(bag.gridKeys.length,settings.fullGrid?28:2);assert.equal(bag.obstacles.length,settings.fullGrid?0:1);
-  if(settings.fullGrid) {assert.equal(new Set(bag.gridKeys).size,28);assert(bag.gridKeys.includes('0_0')&&bag.gridKeys.includes('6_3'));}
+  assert.equal(bag.gridKeys.length,settings.customGrid?28:2);assert.equal(bag.obstacles.length,settings.customGrid?0:1);
+  if(settings.customGrid) {assert.equal(new Set(bag.gridKeys).size,28);assert(bag.gridKeys.includes('0_0')&&bag.gridKeys.includes('6_3'));}
   const rows=bag.refreshBagShop(null,true);
   assert.equal(bag.calls,1,'patch is idempotent');assert.equal(bag.skip,true);
   if(settings.heroesOnly) {assert(rows.every(([id,lv])=>tables[id].type===T.hero&&lv===(settings.customLevel?3:1)));assert.equal(new Set(rows.map(r=>r[0])).size,5);}
@@ -83,6 +85,51 @@ for(let bits=0;bits<8;bits++) {
   assert.equal(triggerCount-beforeTrigger,settings.heroesOnly?1:0,'pooled nodes must not leak the player marker into AI');
 }
 console.log('PASS all 8 independent combinations, 28-grid bounds, player/AI isolation and once-only direct hero deployment');
+// Every count is exact, in bounds, connected and monotonic from the entrance.
+let previous=[];
+for(let count=1;count<=28;count++) {
+  cheats.saveSettings({...defaultSettings,customGrid:true,gridCount:count});
+  const bag=new PlayerBagMgr();preload(bag);
+  const keys=Array.from(bag.gridKeys),set=new Set(keys),visited=new Set(['3_0']),queue=['3_0'];
+  assert.equal(keys.length,count);assert.equal(set.size,count);assert(keys.includes('3_0'));assert(previous.every(k=>set.has(k)));
+  assert(keys.every(k=>/^[0-6]_[0-3]$/.test(k)));assert.equal(bag.obstacles.length,0);
+  for(let i=0;i<queue.length;i++) {
+    const [x,y]=queue[i].split('_').map(Number);
+    for(const k of [`${x-1}_${y}`,`${x+1}_${y}`,`${x}_${y-1}`,`${x}_${y+1}`]) {
+      if(set.has(k)&&!visited.has(k)) {visited.add(k);queue.push(k);}
+    }
+  }
+  assert.equal(visited.size,count,'no isolated cells at any requested count');previous=keys;
+}
+// Backwards-compatible old saves keep 28 cells + complete heroes without a
+// write at initialization. New fields with invalid values cannot use migration.
+const legacy={fullGrid:true,heroesOnly:true,customLevel:true,recruitLevel:3};
+account.set(key,legacy);const legacySaveCount=saveCount;
+cheats.initialize();assert.equal(saveCount,legacySaveCount);
+assert.deepEqual(clone(cheats.getSettings()),{...defaultSettings,customGrid:true,heroesOnly:true,customLevel:true,recruitLevel:3});
+assert.equal(account.get(key),legacy);
+const legacyBag=new PlayerBagMgr();preload(legacyBag);assert.equal(legacyBag.gridKeys.length,28);
+assert(legacyBag.refreshBagShop().every(([id,lv])=>tables[id].type===3&&lv===3));
+for(const bad of [{...legacy,fullGrid:1},{...legacy,gridCount:0},{...legacy,recruitMode:'soldier'}]) {
+  account.set(key,bad);assert.deepEqual(clone(cheats.getSettings()),defaultSettings);
+}
+// All 22 letters are offered exclusively; their original half-hero experience
+// remains the responsibility of ColumnData. No direct hero unlock/spawn marker.
+for(const lv of [1,3,5]) {
+  cheats.saveSettings({...defaultSettings,customGrid:true,gridCount:9,heroesOnly:true,recruitMode:'singleHero',customLevel:true,recruitLevel:lv});
+  const bag=new PlayerBagMgr(),unit=preload(bag),seen=new Set();
+  for(let i=0;i<100;i++) {
+    const rows=bag.refreshBagShop();assert.equal(rows.length,5);assert.equal(new Set(rows.map(r=>r[0])).size,5);
+    for(const [id,level] of rows) {assert.equal(tables[id].type,2);assert.equal(level,lv);seen.add(id);}
+  }
+  assert.equal(seen.size,22);
+  const col=new BagColumn(),beforeTrigger=triggerCount,beforeUnlock=unlockCount;
+  col.init(unit,201,lv,{shop:true},true);col.bindGrid={shop:false};col._setBackParentAndScale();
+  assert.equal(triggerCount,beforeTrigger);assert.equal(unlockCount,beforeUnlock,'letters never bypass the original composition rule');
+  cheats.saveSettings({...all,gridCount:1});
+  assert.equal(bag._getInitGridKeys().length,9);assert(bag.refreshBagShop().every(([id,level])=>tables[id].type===2&&level===lv));
+}
+console.log('PASS every 1–28 count, connected entrance layout, legacy saves, all 22 letters, both modes and immutable round snapshots');
 cheats.saveSettings(all);const bag=new PlayerBagMgr();preload(bag);
 const seen=new Set();
 for(let i=0;i<100;i++) for(const [id,lv] of bag.refreshBagShop()) {seen.add(id);assert.equal(lv,5);}
@@ -101,11 +148,19 @@ for(const lv of [1,3,5]) {
 }
 assert.equal(JSON.stringify(tables),tableBefore);assert.equal(JSON.stringify(config),configBefore);
 assert(saveCount>0&&flushCount===saveCount);
-cheats.refreshSettings();elements['cheat-full-grid'].checked=true;elements['cheat-recruit-level'].value='99';
+cheats.refreshSettings();elements['cheat-custom-grid'].checked=true;elements['cheat-recruit-level'].value='99';
 const savedBefore=JSON.stringify([...account]);elements['cheats-form'].onsubmit({preventDefault() {}});
 assert.match(elements['cheats-status'].textContent,/1–5/);assert.equal(JSON.stringify([...account]),savedBefore);
-elements.settings.events.close();assert.equal(elements['cheat-full-grid'].checked,false);assert.equal(elements['cheat-recruit-level'].value,'5');
+elements.settings.events.close();assert.equal(elements['cheat-custom-grid'].checked,false);assert.equal(elements['cheat-recruit-level'].value,'5');
 elements['cheat-custom-level'].checked=false;elements['cheat-custom-level'].onchange();assert.equal(elements['cheat-recruit-level'].disabled,true);
+assert.equal(elements['cheat-grid-count'].disabled,true);assert.equal(elements['cheat-recruit-mode'].disabled,true);
+elements['cheat-custom-grid'].checked=true;elements['cheat-custom-grid'].onchange();assert.equal(elements['cheat-grid-count'].disabled,false);
+elements['cheat-heroes-only'].checked=true;elements['cheat-heroes-only'].onchange();assert.equal(elements['cheat-recruit-mode'].disabled,false);
+elements['cheat-grid-count'].value='8';elements['cheat-recruit-mode'].value='singleHero';
+elements['cheats-form'].onsubmit({preventDefault() {}});
+assert.equal(cheats.getSettings().gridCount,8);assert.equal(cheats.getSettings().recruitMode,'singleHero');
+elements['cheat-grid-count'].value='29';const beforeInvalid=JSON.stringify([...account]);elements['cheats-form'].onsubmit({preventDefault() {}});
+assert.match(elements['cheats-status'].textContent,/1–28/);assert.equal(JSON.stringify([...account]),beforeInvalid);
 state.suspendSave=true;assert.throws(()=>cheats.saveSettings(all),/加载/);state.suspendSave=false;
 state.flushSaves=()=>{state.storageError='quota';};assert.throws(()=>cheats.saveSettings(all),/存档写入失败/);
 account.clear();assert.deepEqual(clone(cheats.getSettings()),defaultSettings);

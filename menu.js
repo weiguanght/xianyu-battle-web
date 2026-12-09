@@ -65,7 +65,7 @@
   menu.refresh = () => {
     state.trash?.refresh();
     offlineButton.hidden = true; skillButton.hidden = true; rankButton.hidden = true;
-    if (!state.cc || !canvas.width || !canvas.height || modalOpen()) return;
+    if (!state.cc || !canvas.width || !canvas.height || modalOpen() || state.portrait?.blocked) return;
     if (visible(settings?.node)) {
       if (!settingAnimation?.isPlaying && !covered(settings.node)) anchorOffline();
       return;

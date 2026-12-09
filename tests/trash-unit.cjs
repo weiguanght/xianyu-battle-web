@@ -118,6 +118,11 @@ ctl._touchEnd({type:'touch-cancel',getEventCode:()=> 'touch-end'});assert.equal(
 col=card();drag=new DragColumn();drag.touchStart(game.player,col);trash.saveEnabled(false);drag.touchEnd();assert.equal(removedCards,2);
 trash.saveEnabled(true);col=card();drag=new DragColumn();drag.node.worldPosition.x=0;drag.touchStart(game.player,col);drag.touchEnd();assert.equal(removedCards,2);
 assert.equal(originalEnds,6);console.log('PASS deployed-card drop, normal drag fallback, no shop-card/locked-card deletion, canceled and disabled drops, and idempotent module patches');
+col=card();col.data.changeSelectState=()=>{};drag=new DragColumn();drag.touchStart(game.player,col);
+Object.assign(ctl,{_touchID:1,_dragColumn:drag,_bagColumn:col,_uow:col.uow});
+ctl._touchEnd({type:'touch-cancel',getEventCode:()=> 'touch-cancel',getID:()=>1});
+assert.equal(ctl._touchID,-1);assert.equal(ctl._dragColumn,null);assert(col.bindGrid);assert.equal(originalEnds,6);
+assert.equal(drag.node.activeInHierarchy,false,'real cancellation only recycles the preview, never commits placement');
 elements['delete-button-enabled'].checked=false;elements['delete-button-enabled'].emit('change');assert.equal(trash.getEnabled(),false);
 trash.refreshSettings();assert.equal(elements['delete-button-enabled'].checked,false);
 state.suspendSave=true;assert.throws(()=>trash.saveEnabled(true),/加载/);state.suspendSave=false;

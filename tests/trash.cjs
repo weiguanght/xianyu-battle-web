@@ -154,7 +154,7 @@ async function refresh(rows) {
   await page.mouse.move(source.x,source.y);await page.mouse.down();const drop=await center();await page.mouse.move(drop.x,drop.y,{steps:16});await page.mouse.up();await page.waitForTimeout(450);
   assert.equal(await page.evaluate(()=>!!gg.Game.player.bagMgr.gridMap.get('3_1').bindColumn),false);
   console.log('PASS real touch/mouse deployed-card removal, shop isolation, composed-hero unlink with surviving other letter, full hero removal, no refunds, canceled/disabled drops and normal moves');
-  for(const size of [{width:320,height:568},{width:1280,height:900},{width:390,height:844}]) {
+  for(const size of [{width:320,height:568},{width:720,height:1000},{width:390,height:844}]) {
     await page.setViewportSize(size);await page.waitForTimeout(350);
     const layout=await page.evaluate(()=>{
       const cc=__offline.cc,b=gg.Game.player.bagMgr._buyBtn,cam=gg.Game._curGameNode.getChildByName('cameraRoot').getChildByName('Camera').getComponent(cc.Camera);

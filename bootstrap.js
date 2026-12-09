@@ -66,6 +66,7 @@
     document.getElementById("boot").hidden = true;
     document.getElementById("boot").style.display = "none";
     window.__offline.started = true;
+    window.__offline.portrait?.attach(cc);
   } catch (error) {
     console.error("[offline boot]", error);
     status.textContent = "启动失败：" + (error.stack || error.message || error);

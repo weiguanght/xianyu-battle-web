@@ -45,7 +45,7 @@
   const visible = node => !!(node?.isValid && node.activeInHierarchy);
   function usable() {
     const game = window.gg?.Game;
-    if (!trash.ready || !enabled() || state.suspendSave || !game?._inGame || !game._isInit
+    if (!trash.ready || !enabled() || state.suspendSave || state.portrait?.blocked || !game?._inGame || !game._isInit
       || !game.Data?.isInGame || state.cc?.game.isPaused()
       || ['settings','skills-dialog','rank-dialog'].some(id => document.getElementById(id).open)) return false;
     // These are registered native dialogs, not a walk through the scene tree.
@@ -233,7 +233,21 @@
         // real OS/browser cancellation; normal out-of-card drops must work.
         const code = event.getEventCode?.() ?? event.type;
         canceledDrop = before || code === state.cc.Node.EventType.TOUCH_CANCEL;
-        try {return end.call(this,event,...args);}
+        try {
+          // A real browser/rotation cancellation must NOT commit a normal
+          // placement either. Recycle the drag preview, retaining its source.
+          if (code === state.cc.Node.EventType.TOUCH_CANCEL && this._dragColumn
+            && typeof event.getID === 'function' && this._touchID === event.getID()) {
+            const drag = this._dragColumn;
+            this._touchID = -1; this._dragColumn = null;
+            this._bagColumn?.data?.changeSelectState(false);
+            drag._hideLink?.();
+            this._uow?.bagMgr?.grids.forEach(grid => grid.refreshSelect?.(false));
+            drag._removeSelf(); resetDrag(drag);
+            return;
+          }
+          return end.call(this,event,...args);
+        }
         finally {canceledDrop = before;}
       };
       patched.add(value);

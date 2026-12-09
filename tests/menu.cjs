@@ -43,7 +43,7 @@ async function layout(page) {
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
   for (const options of [
     {viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true},
-    {viewport:{width:1280,height:900},deviceScaleFactor:1,hasTouch:false},
+    {viewport:{width:720,height:1000},deviceScaleFactor:1,hasTouch:false},
     {viewport:{width:320,height:568},deviceScaleFactor:3,isMobile:true,hasTouch:true}
   ]) {
     const context=await browser.newContext(options),page=await context.newPage(),errors=[];

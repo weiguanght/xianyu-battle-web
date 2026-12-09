@@ -53,32 +53,56 @@
   }
   const canvas = document.getElementById('GameCanvas');
   window.canvas = canvas;
+  const activeTouches = new Map(), ignoredTouches = new Set();
   for (const [event, type] of [['touchstart','TouchStart'],['touchmove','TouchMove'],['touchend','TouchEnd'],['touchcancel','TouchCancel']]) {
     canvas.addEventListener(event, e => {
       if (e.cancelable) e.preventDefault();
       const touch = t => ({identifier: t.identifier, clientX: t.clientX, clientY: t.clientY, x: t.clientX, y: t.clientY});
-      emit(type, {touches: Array.from(e.touches, touch), changedTouches: Array.from(e.changedTouches, touch)});
+      const allChanged = Array.from(e.changedTouches, touch);
+      if (type === 'TouchStart') for (const t of allChanged) ignoredTouches.delete(t.identifier);
+      const changedTouches = allChanged.filter(t => !ignoredTouches.has(t.identifier));
+      const touches = Array.from(e.touches, touch).filter(t => !ignoredTouches.has(t.identifier));
+      activeTouches.clear(); for (const t of touches) activeTouches.set(t.identifier,t);
+      if (type === 'TouchEnd' || type === 'TouchCancel') for (const t of allChanged) ignoredTouches.delete(t.identifier);
+      if (window.__offline?.portrait?.blocked && ['TouchStart','TouchMove'].includes(type)) return;
+      if (changedTouches.length) emit(type, {touches,changedTouches});
     }, {passive: false});
   }
   for (const [event, type] of [['mousedown','MouseDown'],['mousemove','MouseMove'],['mouseup','MouseUp'],['wheel','Wheel']]) {
-    canvas.addEventListener(event, e => emit(type, {x: e.clientX, y: e.clientY, button: e.button, deltaX: e.deltaX || 0, deltaY: e.deltaY || 0}));
+    canvas.addEventListener(event, e => {
+      if (!window.__offline?.portrait?.blocked) emit(type, {x: e.clientX, y: e.clientY, button: e.button, deltaX: e.deltaX || 0, deltaY: e.deltaY || 0});
+    });
   }
   // The compiled engine enables touch rather than mouse on its Android backend.
   // Translate real mouse presses to touch events; synthetic post-touch mouse
   // events are ignored to avoid double activation on mobile.
-  let mousePressed = false, lastRealTouch = 0;
+  let mousePressed = false, lastRealTouch = 0, lastMouseTouch;
+  window.__platform.cancelInput = () => {
+    if (activeTouches.size) {
+      const changedTouches = [...activeTouches.values()];
+      for (const t of changedTouches) ignoredTouches.add(t.identifier);
+      activeTouches.clear(); emit('TouchCancel',{touches:[],changedTouches});
+    }
+    if (mousePressed) {
+      mousePressed = false;
+      emit('TouchCancel',{touches:[],changedTouches:[lastMouseTouch]});
+    }
+  };
   canvas.addEventListener('touchstart', () => {lastRealTouch = Date.now();}, {passive:true});
   for (const [event,type] of [['mousedown','TouchStart'],['mousemove','TouchMove'],['mouseup','TouchEnd']]) {
     window.addEventListener(event, e => {
-      if (Date.now()-lastRealTouch < 800 || e.button > 0) return;
+      if (Date.now()-lastRealTouch < 800 || e.button > 0 || window.__offline?.portrait?.blocked) return;
       if (event === 'mousedown') {if (e.target !== canvas) return; mousePressed = true;}
       else if (!mousePressed) return;
       const touch = {identifier: 1,clientX:e.clientX,clientY:e.clientY,x:e.clientX,y:e.clientY};
+      lastMouseTouch = touch;
       emit(type,{touches:event==='mouseup'?[]:[touch],changedTouches:[touch]});
       if(event==='mouseup') mousePressed = false;
     });
   }
-  for (const [event, type] of [['keydown','KeyDown'],['keyup','KeyUp']]) window.addEventListener(event, e => emit(type, {keyCode: e.keyCode, key: e.key, code: e.code}));
+  for (const [event, type] of [['keydown','KeyDown'],['keyup','KeyUp']]) window.addEventListener(event, e => {
+    if (!window.__offline?.portrait?.blocked) emit(type, {keyCode: e.keyCode, key: e.key, code: e.code});
+  });
   window.addEventListener('resize', () => emit('WindowResize', {windowWidth: innerWidth, windowHeight: innerHeight}));
   document.addEventListener('visibilitychange', () => emit(document.hidden ? 'Hide' : 'Show', {}));
   window.wx = api;

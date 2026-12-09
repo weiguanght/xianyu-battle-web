@@ -8,14 +8,20 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="咸鱼要战斗">
-  <meta name="game-build" content="f5094f73805d">
+  <meta name="game-build" content="658a9ab148c2">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'">
   <title>咸鱼要战斗 · 单机版</title>
   <link rel="icon" href="data:,">
-  <link rel="manifest" href="manifest.7fe8371ec251.webmanifest">
-  <link rel="stylesheet" href="style.a4858806c12a.css">
+  <link rel="manifest" href="manifest.7f5a7bf3b134.webmanifest">
+  <link rel="stylesheet" href="style.d1f1d132e409.css">
 </head>
 <body>
+  <dialog id="portrait-guard" aria-labelledby="portrait-title" aria-describedby="portrait-detail">
+    <h2 id="portrait-title">仅支持正向竖屏</h2>
+    <p id="portrait-detail">请将设备转回竖屏。横置期间游戏暂停，转回后继续，不会清空存档。电脑请调整为竖向窗口。</p>
+    <button id="portrait-lock-retry" type="button">全屏并锁定竖屏</button>
+    <p id="portrait-lock-status" role="status" aria-live="polite"></p>
+  </dialog>
   <div id="GameDiv"><div id="Cocos3dGameContainer"><canvas id="GameCanvas" tabindex="0"></canvas></div></div>
   <div id="boot"><strong>咸鱼要战斗 · 单机版</strong><p id="boot-status">正在启动本地游戏…</p><button id="retry" hidden>重新加载</button></div>
   <section id="city-loading" hidden aria-live="polite" aria-label="守城池加载状态">
@@ -35,7 +41,7 @@
   </button>
   <p id="battle-trash-status" role="status" aria-live="polite" hidden></p>
   <button id="update-game" hidden>新版本已就绪 · 保存并刷新</button>
-  <dialog id="settings"><h2>单机设置</h2><p>无广告 · 无登录 · 存档仅保存在本机</p><p>页面版本：f5094f73805d</p>
+  <dialog id="settings"><h2>单机设置</h2><p>无广告 · 无登录 · 存档仅保存在本机</p><p>页面版本：658a9ab148c2</p>
     <section aria-label="单机资源"><button id="fill-resources" type="button" disabled>一键刷满全部资源</button><p>金币、体力、民币、钻石、包子、免广告券及礼盒、解锁卡和全部武器补至 999,999,999；不修改段位、关卡和战绩。建议先导出存档。</p><p id="resource-status" role="status" aria-live="polite">游戏加载完成后可使用</p></section>
     <form id="cheats-form" aria-label="主玩法作弊开关">
       <fieldset id="cheats-fields" disabled>
@@ -96,20 +102,21 @@
     </form>
   </dialog>
   <script src="cjs.a80f821646ee.js"></script>
-  <script src="platform.3c228a629754.js"></script>
+  <script src="platform.de68432c0b51.js"></script>
   <script src="audio.f4e4af26f31b.js"></script>
   <script src="helpers.0cf1b6045d45.js"></script>
   <script src="src/polyfills.bundle.43263.js"></script>
   <script src="src/system.bundle.f45da.js"></script>
   <script src="offline.165cd7ef1872.js"></script>
+  <script src="portrait.b646bb53d5c4.js"></script>
   <script src="speed.7f88e816876e.js"></script>
   <script src="subgame.c1a283c2a6e0.js"></script>
   <script src="sandbox.875b161de3fd.js"></script>
   <script src="rank.a8664110cf84.js"></script>
   <script src="cheats.f65a24d5ca8c.js"></script>
-  <script src="trash.d9909fed123a.js"></script>
-  <script src="menu.158bbf429ffb.js"></script>
-  <script src="bootstrap.db6606bf008a.js"></script>
-  <script src="controls.db175b411066.js"></script>
+  <script src="trash.9f1a9d5ac87c.js"></script>
+  <script src="menu.d5be5b571517.js"></script>
+  <script src="bootstrap.4b1827d97da5.js"></script>
+  <script src="controls.dba1964fb8a9.js"></script>
 </body>
 </html>

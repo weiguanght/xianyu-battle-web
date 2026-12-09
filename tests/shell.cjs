@@ -42,6 +42,7 @@ function fullscreenContext(navigator, supported = false) {
   assert.match(install, /src="install\.[0-9a-f]{12}\.js"/);
   const manifest = JSON.parse(read('manifest.webmanifest'));
   assert.equal(manifest.display, 'fullscreen');
+  assert.equal(manifest.orientation, 'portrait-primary');
   assert.equal(manifest.scope, './');
   assert.equal(manifest.start_url, './index.html');
 

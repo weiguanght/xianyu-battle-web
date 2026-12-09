@@ -1,79 +1,77 @@
-/* Upright portrait only. Native screen lock where available; a non-dismissible
- * modal plus an engine pause lease enforces the rule on browsers (e.g. iOS)
- * which cannot lock the physical display. No polling, save or DPR changes. */
+/* Fixed portrait coordinates for the engine AND all DOM controls. Native
+ * orientation locking is best-effort; unsupported browsers compensate the
+ * display transform instead. Rotation never opens a prompt or pauses gameplay. */
 (() => {
   const state = window.__offline;
-  const portrait = state.portrait = {blocked:false,ready:false,lockStatus:'unknown'};
-  const guard = document.getElementById('portrait-guard');
-  const status = document.getElementById('portrait-lock-status');
-  const retry = document.getElementById('portrait-lock-retry');
-  const gameDiv = document.getElementById('GameDiv');
-  let pendingLock, changingFullscreen = false, lease = false, externalPause = false;
-  let engine, pause, resume;
-
-  function wrongOrientation() {
-    const type = window.screen?.orientation?.type;
-    if (type === 'portrait-secondary' || window.orientation === 180) return true;
-    // A software keyboard must not be mistaken for a physical rotation.
-    const input = document.activeElement;
+  const portrait = state.portrait = {ready:false,lockStatus:'unknown'};
+  const rootStyle = document.documentElement.style;
+  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+    || navigator.maxTouchPoints > 0 && window.matchMedia?.('(pointer: coarse)').matches;
+  let frame, viewport, pendingLock;
+  const normalize = angle => (angle % 360 + 360) % 360;
+  function deviceAngle(w,h) {
+    const orientation = window.screen?.orientation;
+    const raw = Number.isFinite(window.orientation) ? window.orientation : orientation?.angle;
+    const angle = Number.isFinite(raw) ? normalize(raw) : null;
+    // The viewport is authoritative when a desktop/emulated browser reports
+    // a stale screen orientation, but a real device angle selects the side.
+    if (w > h) return angle === 90 || angle === 270 ? angle
+      : orientation?.type === 'landscape-secondary' ? 270 : 90;
+    return angle === 180 || orientation?.type === 'portrait-secondary' ? 180 : 0;
+  }
+  portrait.getFrame = () => ({...frame});
+  portrait.toLocal = point => {
+    const dx = (point.clientX ?? point.x) - viewport.width / 2;
+    const dy = (point.clientY ?? point.y) - viewport.height / 2;
+    const r = frame.angle * Math.PI / 180, cos = Math.cos(r), sin = Math.sin(r);
+    return {x:dx*cos + dy*sin + frame.width/2,y:-dx*sin + dy*cos + frame.height/2};
+  };
+  portrait.toClient = point => {
+    const dx = point.x - frame.width/2, dy = point.y - frame.height/2;
+    const r = frame.angle * Math.PI / 180, cos = Math.cos(r), sin = Math.sin(r);
+    return {x:dx*cos - dy*sin + viewport.width/2,y:dx*sin + dy*cos + viewport.height/2};
+  };
+  portrait.project = (point,camera,canvas) => {
+    const pixel = camera.worldToScreen(point);
+    return {x:pixel.x/canvas.width*frame.width,y:(1-pixel.y/canvas.height)*frame.height};
+  };
+  portrait.refresh = () => {
+    const w = innerWidth, h = innerHeight, input = document.activeElement;
     const editing = input?.tagName === 'TEXTAREA' || input?.tagName === 'INPUT'
       && /^(text|number|search|url|tel|email|password)$/.test(input.type);
-    const upright = type === 'portrait-primary' || window.orientation === 0;
-    return innerWidth > innerHeight && !(editing && upright);
-  }
-  function showGuard() {
-    if (portrait.blocked && !changingFullscreen && !guard.open) guard.showModal();
-  }
-  function refreshStatus() {
-    const text = {unknown:'正在检查竖屏锁定支持…',locking:'正在请求锁定正向竖屏…',
-      locked:'已请求锁定正向竖屏。请保持设备竖直。',
-      unsupported:'当前浏览器不支持方向锁定；横置时游戏会暂停，转回竖屏后继续。',
-      denied:'浏览器未允许方向锁定；可重试全屏锁定，或直接转回竖屏继续。'};
-    status.textContent = text[portrait.lockStatus];
-    retry.disabled = portrait.lockStatus === 'locking' || changingFullscreen;
-    retry.hidden = portrait.lockStatus === 'unsupported';
-  }
-  portrait.refresh = () => {
-    const blocked = wrongOrientation(), changed = blocked !== portrait.blocked;
-    portrait.blocked = blocked;
-    document.documentElement.dataset.portraitBlocked = String(blocked);
-    if (gameDiv) gameDiv.inert = blocked;
-    if (blocked) {
-      if (changed) window.__platform?.cancelInput?.();
-      if (engine) {lease = true; pause();}
-      showGuard();
-    } else {
-      if (guard.open) guard.close();
-      if (engine && lease) {lease = false; if (!externalPause) resume();}
-    }
-    if (changed) state.menuUI?.requestRefresh();
-    refreshStatus();
+    const upright = window.screen?.orientation?.type === 'portrait-primary' || window.orientation === 0;
+    // A keyboard reduces height without swapping the viewport width. Keep the
+    // upright layout in that case; an actual rotation still changes the frame.
+    const keyboard = mobile && frame && editing && upright && w > h && w === viewport.width;
+    const next = keyboard ? {...frame} : mobile
+      ? {width:Math.min(w,h),height:Math.max(w,h),angle:-deviceAngle(w,h) || 0}
+      : {width:Math.min(w,h*9/16),height:h,angle:0};
+    const changed = frame && (next.width !== frame.width || next.height !== frame.height
+      || next.angle !== frame.angle || w !== viewport.width || h !== viewport.height);
+    if (changed) {window.__platform?.cancelInput?.(); state.trash?.cancelInput?.();}
+    frame = next; viewport = {width:w,height:h};
+    rootStyle.setProperty('--portrait-width',frame.width+'px');
+    rootStyle.setProperty('--portrait-height',frame.height+'px');
+    rootStyle.setProperty('--portrait-angle',frame.angle+'deg');
+    // Remap physical safe-area insets into the fixed portrait coordinate axes.
+    const names = ['top','right','bottom','left'];
+    const turns = normalize(frame.angle)/90;
+    names.forEach((name,i) => rootStyle.setProperty('--portrait-safe-'+name,
+      'env(safe-area-inset-'+names[(i+turns)%4]+', 0px)'));
+    if (changed) window.__platform?.resize?.();
+    state.menuUI?.requestRefresh();
   };
-  portrait.attach = cc => {
-    if (portrait.ready) return;
-    engine = cc.game; pause = engine.pause.bind(engine); resume = engine.resume.bind(engine);
-    externalPause = engine.isPaused();
-    // Track OTHER pause owners. Closing a settings dialog or returning from
-    // the background must not resume a landscape game; rotating back must not
-    // resume a settings/user pause which was already active.
-    engine.pause = function(...args) {externalPause = true; return pause(...args);};
-    engine.resume = function(...args) {
-      externalPause = false;
-      if (portrait.blocked) {lease = true; return pause();}
-      return resume(...args);
-    };
-    portrait.ready = true; portrait.refresh();
-  };
+  portrait.attach = () => {portrait.ready = true; portrait.refresh();};
   portrait.requestLock = () => {
     if (pendingLock) return pendingLock;
     const orientation = window.screen?.orientation;
     if (typeof orientation?.lock !== 'function') {
-      portrait.lockStatus = 'unsupported'; refreshStatus(); return Promise.resolve(false);
+      portrait.lockStatus = 'unsupported'; return Promise.resolve(false);
     }
-    portrait.lockStatus = 'locking'; refreshStatus();
+    portrait.lockStatus = 'locking';
     let request;
     try {request = orientation.lock('portrait-primary');}
-    catch {portrait.lockStatus = 'denied'; refreshStatus(); return Promise.resolve(false);}
+    catch {portrait.lockStatus = 'denied'; return Promise.resolve(false);}
     pendingLock = Promise.resolve(request).then(() => {
       portrait.lockStatus = 'locked'; return true;
     }, () => {portrait.lockStatus = 'denied'; return false;}).finally(() => {
@@ -81,29 +79,13 @@
     });
     return pendingLock;
   };
-  retry.addEventListener('click', async () => {
-    changingFullscreen = true; refreshStatus();
-    // Fullscreen is often a prerequisite on Android. Keep the pause lease
-    // while temporarily closing the modal to enter the fullscreen top layer.
-    if (guard.open) guard.close();
-    try {
-      const root = document.documentElement;
-      const request = root.requestFullscreen || root.webkitRequestFullscreen;
-      if (!document.fullscreenElement && !document.webkitFullscreenElement && typeof request === 'function') {
-        try {await request.call(root);} catch { /* Portrait guard remains enforced. */ }
-      }
-      await portrait.requestLock();
-    } finally {changingFullscreen = false; portrait.refresh();}
-  });
-  guard.addEventListener('cancel', event => event.preventDefault());
-  guard.addEventListener('close', showGuard); // Programmatic close cannot bypass the restriction.
   for (const name of ['resize','orientationchange','pageshow']) window.addEventListener(name, portrait.refresh);
   window.screen?.orientation?.addEventListener?.('change', portrait.refresh);
   for (const name of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(name, () => {
-    // Put the guard above a newly created fullscreen top-layer element.
-    if (portrait.blocked && guard.open) guard.close();
     portrait.refresh(); portrait.requestLock();
   });
   document.addEventListener('visibilitychange', portrait.refresh);
+  // Retrying during user activation also covers platforms requiring a gesture.
+  document.addEventListener('touchend', () => portrait.requestLock(), {passive:true});
   portrait.refresh(); portrait.requestLock();
 })();

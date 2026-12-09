@@ -26,6 +26,7 @@
     return cc.find('Canvas/Camera')?.getComponent(cc.Camera);
   }
   function screen(point, camera) {
+    if (state.portrait) return state.portrait.project(point,camera,canvas);
     const pixel = camera.worldToScreen(point), rect = canvas.getBoundingClientRect();
     return {x:rect.left + pixel.x / canvas.width * rect.width,
       y:rect.top + (1 - pixel.y / canvas.height) * rect.height};
@@ -40,7 +41,7 @@
     const bottom = screen(new cc.Vec3(rect.x + rect.width, rect.y, 0), cam);
     const width = Math.min(96, Math.max(64, (bottom.x - top.x) * 1.4));
     const height = Math.max(36, (bottom.y - top.y) * .7);
-    const left = Math.max(4, Math.min(innerWidth - width - 4, (top.x + bottom.x - width) / 2));
+    const left = Math.max(4, Math.min((state.portrait?.getFrame().width ?? innerWidth) - width - 4, (top.x + bottom.x - width) / 2));
     Object.assign(skillButton.style, {left:left + 'px', top:(bottom.y + 6) + 'px', width:width + 'px', height:height + 'px'});
     skillButton.hidden = false;
     if (state.rank?.ready) {
@@ -65,7 +66,7 @@
   menu.refresh = () => {
     state.trash?.refresh();
     offlineButton.hidden = true; skillButton.hidden = true; rankButton.hidden = true;
-    if (!state.cc || !canvas.width || !canvas.height || modalOpen() || state.portrait?.blocked) return;
+    if (!state.cc || !canvas.width || !canvas.height || modalOpen()) return;
     if (visible(settings?.node)) {
       if (!settingAnimation?.isPlaying && !covered(settings.node)) anchorOffline();
       return;

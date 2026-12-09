@@ -206,7 +206,7 @@
     canvas.removeEventListener('touchend', firstTouch);
   }
   function firstTouch(event) {
-    if (!event.isTrusted || event.touches?.length || window.__offline.portrait?.blocked) return;
+    if (!event.isTrusted || event.touches?.length) return;
     stopAuto();
     enter();
   }

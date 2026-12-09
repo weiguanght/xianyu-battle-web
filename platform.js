@@ -6,14 +6,16 @@
   const counts = {};
   window.__platform = {counts, listeners};
   const emit = (type, value) => {counts[type] = (counts[type] || 0) + 1; for (const fn of listeners.get(type) || []) fn(value);};
+  const frame = () => window.__offline?.portrait?.getFrame() || {width:innerWidth,height:innerHeight};
+  const local = point => window.__offline?.portrait?.toLocal(point) || {x:point.clientX,y:point.clientY};
   const api = {
     getSystemInfoSync: () => ({
       platform: "android", system: "Browser", brand: "Browser", model: "Browser",
       language: navigator.language, SDKVersion: "3.0.0", version: "1.0.0",
-      screenWidth: innerWidth, screenHeight: innerHeight,
-      windowWidth: innerWidth, windowHeight: innerHeight,
+      screenWidth: frame().width, screenHeight: frame().height,
+      windowWidth: frame().width, windowHeight: frame().height,
       pixelRatio: devicePixelRatio, devicePixelRatio,
-      safeArea: {left: 0, top: 0, right: innerWidth, bottom: innerHeight, width: innerWidth, height: innerHeight}
+      safeArea: {left: 0, top: 0, right: frame().width, bottom: frame().height, width: frame().width, height: frame().height}
     }),
     createCanvas: () => document.createElement("canvas"),
     createImage: () => new Image(),
@@ -57,20 +59,20 @@
   for (const [event, type] of [['touchstart','TouchStart'],['touchmove','TouchMove'],['touchend','TouchEnd'],['touchcancel','TouchCancel']]) {
     canvas.addEventListener(event, e => {
       if (e.cancelable) e.preventDefault();
-      const touch = t => ({identifier: t.identifier, clientX: t.clientX, clientY: t.clientY, x: t.clientX, y: t.clientY});
+      const touch = t => {const p = local(t); return {identifier:t.identifier,clientX:p.x,clientY:p.y,x:p.x,y:p.y};};
       const allChanged = Array.from(e.changedTouches, touch);
       if (type === 'TouchStart') for (const t of allChanged) ignoredTouches.delete(t.identifier);
       const changedTouches = allChanged.filter(t => !ignoredTouches.has(t.identifier));
       const touches = Array.from(e.touches, touch).filter(t => !ignoredTouches.has(t.identifier));
       activeTouches.clear(); for (const t of touches) activeTouches.set(t.identifier,t);
       if (type === 'TouchEnd' || type === 'TouchCancel') for (const t of allChanged) ignoredTouches.delete(t.identifier);
-      if (window.__offline?.portrait?.blocked && ['TouchStart','TouchMove'].includes(type)) return;
       if (changedTouches.length) emit(type, {touches,changedTouches});
     }, {passive: false});
   }
   for (const [event, type] of [['mousedown','MouseDown'],['mousemove','MouseMove'],['mouseup','MouseUp'],['wheel','Wheel']]) {
     canvas.addEventListener(event, e => {
-      if (!window.__offline?.portrait?.blocked) emit(type, {x: e.clientX, y: e.clientY, button: e.button, deltaX: e.deltaX || 0, deltaY: e.deltaY || 0});
+      const p = local(e);
+      emit(type, {x: p.x, y: p.y, button: e.button, deltaX: e.deltaX || 0, deltaY: e.deltaY || 0});
     });
   }
   // The compiled engine enables touch rather than mouse on its Android backend.
@@ -91,19 +93,21 @@
   canvas.addEventListener('touchstart', () => {lastRealTouch = Date.now();}, {passive:true});
   for (const [event,type] of [['mousedown','TouchStart'],['mousemove','TouchMove'],['mouseup','TouchEnd']]) {
     window.addEventListener(event, e => {
-      if (Date.now()-lastRealTouch < 800 || e.button > 0 || window.__offline?.portrait?.blocked) return;
+      if (Date.now()-lastRealTouch < 800 || e.button > 0) return;
       if (event === 'mousedown') {if (e.target !== canvas) return; mousePressed = true;}
       else if (!mousePressed) return;
-      const touch = {identifier: 1,clientX:e.clientX,clientY:e.clientY,x:e.clientX,y:e.clientY};
+      const p = local(e);
+      const touch = {identifier:1,clientX:p.x,clientY:p.y,x:p.x,y:p.y};
       lastMouseTouch = touch;
       emit(type,{touches:event==='mouseup'?[]:[touch],changedTouches:[touch]});
       if(event==='mouseup') mousePressed = false;
     });
   }
   for (const [event, type] of [['keydown','KeyDown'],['keyup','KeyUp']]) window.addEventListener(event, e => {
-    if (!window.__offline?.portrait?.blocked) emit(type, {keyCode: e.keyCode, key: e.key, code: e.code});
+    emit(type, {keyCode: e.keyCode, key: e.key, code: e.code});
   });
-  window.addEventListener('resize', () => emit('WindowResize', {windowWidth: innerWidth, windowHeight: innerHeight}));
+  window.__platform.resize = () => emit('WindowResize', {windowWidth:frame().width,windowHeight:frame().height});
+  window.addEventListener('resize', () => {if (!window.__offline?.portrait) window.__platform.resize();});
   document.addEventListener('visibilitychange', () => emit(document.hidden ? 'Hide' : 'Show', {}));
   window.wx = api;
   window.GameGlobal = window;

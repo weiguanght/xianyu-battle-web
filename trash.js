@@ -45,7 +45,7 @@
   const visible = node => !!(node?.isValid && node.activeInHierarchy);
   function usable() {
     const game = window.gg?.Game;
-    if (!trash.ready || !enabled() || state.suspendSave || state.portrait?.blocked || !game?._inGame || !game._isInit
+    if (!trash.ready || !enabled() || state.suspendSave || !game?._inGame || !game._isInit
       || !game.Data?.isInGame || state.cc?.game.isPaused()
       || ['settings','skills-dialog','rank-dialog'].some(id => document.getElementById(id).open)) return false;
     // These are registered native dialogs, not a walk through the scene tree.
@@ -60,6 +60,7 @@
     return root?.getChildByName('cameraRoot')?.getChildByName('Camera')?.getComponent(cc.Camera);
   }
   function screen(point, cam) {
+    if (state.portrait) return state.portrait.project(point,cam,canvas);
     const pixel = cam.worldToScreen(point), rect = canvas.getBoundingClientRect();
     return {x:rect.left + pixel.x / canvas.width * rect.width,
       y:rect.top + (1 - pixel.y / canvas.height) * rect.height};
@@ -76,6 +77,7 @@
     activeDrag = null;
     button.classList.remove('is-drop-target','is-dragging');
   }
+  trash.cancelInput = () => {cancelGesture(); resetDrag();};
   trash.refresh = () => {
     if (!usable() || !canvas.width || !canvas.height) {
       button.hidden = true; message.hidden = true;
@@ -89,11 +91,10 @@
     const bottom = screen(new cc.Vec3(rect.x + rect.width,rect.y,0),cam);
     const width = Math.min(64,Math.max(44,(bottom.x-top.x) * .48));
     const desiredHeight = Math.min(40,Math.max(32,(bottom.y-top.y) * .58));
-    // A landscape canvas leaves less room below recruit. Compact the trash
-    // target rather than placing it OVER the original recruitment button.
-    const height = Math.min(desiredHeight,innerHeight-bottom.y-6);
+    // Keep the target below recruitment within the logical portrait frame.
+    const height = Math.min(desiredHeight,(state.portrait?.getFrame().height ?? innerHeight)-bottom.y-6);
     if (height < 16) {button.hidden = true; cancelGesture(); resetDrag(); return;}
-    const left = Math.max(4,Math.min(innerWidth-width-4,(top.x+bottom.x-width)/2));
+    const left = Math.max(4,Math.min((state.portrait?.getFrame().width ?? innerWidth)-width-4,(top.x+bottom.x-width)/2));
     const y = bottom.y+4;
     Object.assign(button.style,{left:left+'px',top:y+'px',width:width+'px',height:height+'px',padding:height<28?'2px':'4px'});
     button.hidden = false;
@@ -200,7 +201,8 @@
   function overTrash(drag) {
     const cam = camera(), node = drag._moveRoot || drag.node;
     if (!cam || !node) return false;
-    const point = screen(node.worldPosition,cam);
+    const projected = screen(node.worldPosition,cam);
+    const point = state.portrait?.toClient(projected) || projected;
     return inside(point.x,point.y);
   }
   trash.patchExport = (module,value,exportName) => {

@@ -55,7 +55,7 @@
   window.canvas = canvas;
   for (const [event, type] of [['touchstart','TouchStart'],['touchmove','TouchMove'],['touchend','TouchEnd'],['touchcancel','TouchCancel']]) {
     canvas.addEventListener(event, e => {
-      e.preventDefault();
+      if (e.cancelable) e.preventDefault();
       const touch = t => ({identifier: t.identifier, clientX: t.clientX, clientY: t.clientY, x: t.clientX, y: t.clientY});
       emit(type, {touches: Array.from(e.touches, touch), changedTouches: Array.from(e.changedTouches, touch)});
     }, {passive: false});

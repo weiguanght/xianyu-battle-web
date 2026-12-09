@@ -63,6 +63,7 @@
     offlineButton.hidden = false;
   }
   menu.refresh = () => {
+    state.trash?.refresh();
     offlineButton.hidden = true; skillButton.hidden = true; rankButton.hidden = true;
     if (!state.cc || !canvas.width || !canvas.height || modalOpen()) return;
     if (visible(settings?.node)) {

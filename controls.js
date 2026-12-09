@@ -16,6 +16,7 @@
   function open() {
     if (dialog.open) return;
     window.__offline.cheats?.refreshSettings();
+    window.__offline.trash?.refreshSettings();
     wasPaused = window.__offline.cc?.game.isPaused() ?? false;
     if (!wasPaused) window.__offline.cc?.game.pause();
     dialog.showModal();
